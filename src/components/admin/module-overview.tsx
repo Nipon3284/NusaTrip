@@ -16,7 +16,6 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { StatCard } from "@/components/ui/stat-card";
-import { OptimizationDecisionCenter } from "./optimization-decision-center";
 import { PerformanceTable } from "./performance-table";
 import type { AdminTab } from "./admin-sidebar";
 import { useLeads } from "@/lib/data/tour-store";
@@ -221,7 +220,10 @@ export function ModuleOverview({
               : "Rp 0"
           }
           delta={{
-            value: leads.length > 0 ? "+19.4% vs pagu awal" : "Siaga",
+            value:
+              leads.length > 0
+                ? `${leads.filter((l) => Boolean(l.allocatedVendors)).length} Paket LP Terkunci`
+                : "Siaga",
             trend: "up",
           }}
           tooltip="Total penghematan anggaran belanja vendor pariwisata yang berhasil dicapai melalui optimasi matematis."
@@ -283,10 +285,7 @@ export function ModuleOverview({
         />
       </div>
 
-      {/* Replaced Obsolete Curve Chart with High-Value DSS Decision Cockpit */}
-      <OptimizationDecisionCenter onSelectTab={onSelectTab} />
-
-      {/* Tour & Travel Package Optimization Table */}
+      {/* Tour & Travel Package Optimization Table (100% Real Leads) */}
       <PerformanceTable />
 
       {/* Minimalist Operations Research Solver Quick-Launchpad */}

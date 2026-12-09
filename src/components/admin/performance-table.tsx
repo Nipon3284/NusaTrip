@@ -22,73 +22,6 @@ export interface EventPerformanceItem {
   statusText: string;
 }
 
-const STATIC_PERFORMANCES: EventPerformanceItem[] = [
-  {
-    id: "EVT-2401",
-    name: "Sunset Phinisi Labuan Bajo Luxury",
-    client: "Alumni Akabri 95",
-    category: "Bahari",
-    categoryBadge: "cyan",
-    eventDate: "24 Okt 2026",
-    totalPax: 48,
-    contractRevenue: 184800000,
-    vendorCostLP: 142300000,
-    fieldExpenses: 2850000,
-    netProfit: 39650000,
-    optimizationScheme: "Konsolidasi Kuota",
-    optimizationScore: 94,
-    statusText: "Selesai",
-  },
-  {
-    id: "EVT-2402",
-    name: "Bromo Midnight Overland Expedition",
-    client: "Komunitas Fotografi Jakarta",
-    category: "Adventure",
-    categoryBadge: "rose",
-    eventDate: "27 Okt 2026",
-    totalPax: 120,
-    contractRevenue: 174000000,
-    vendorCostLP: 138500000,
-    fieldExpenses: 4300000,
-    netProfit: 31200000,
-    optimizationScheme: "LP Simplex Pasok",
-    optimizationScore: 88,
-    statusText: "Selesai",
-  },
-  {
-    id: "EVT-2403",
-    name: "Borobudur Heritage VIP Gala & Retret",
-    client: "PT Bank Mandiri Region 7",
-    category: "Budaya",
-    categoryBadge: "purple",
-    eventDate: "05 Nov 2026",
-    totalPax: 180,
-    contractRevenue: 504000000,
-    vendorCostLP: 432600000,
-    fieldExpenses: 12900000,
-    netProfit: 58500000,
-    optimizationScheme: "Hungarian Penugasan",
-    optimizationScore: 91,
-    statusText: "Selesai",
-  },
-  {
-    id: "EVT-2404",
-    name: "Yogyakarta Tech Summit Retreat",
-    client: "Asosiasi FinTech Indonesia",
-    category: "Corporate",
-    categoryBadge: "indigo",
-    eventDate: "15 Nov 2026",
-    totalPax: 220,
-    contractRevenue: 935000000,
-    vendorCostLP: 812000000,
-    fieldExpenses: 10500000,
-    netProfit: 112500000,
-    optimizationScheme: "Knapsack Peak Season",
-    optimizationScore: 92,
-    statusText: "Selesai",
-  },
-];
-
 function formatRupiah(num: number): string {
   return "Rp " + num.toLocaleString("id-ID");
 }
@@ -124,13 +57,13 @@ export function PerformanceTable() {
         vendorCostLP: vendorCost,
         fieldExpenses: incidentalTotal,
         netProfit: net,
-        optimizationScheme: l.status === "final_h7" ? "DSS H-7 Locked" : "Simplex Multi-Vendor",
+        optimizationScheme: l.allocatedVendors ? "LP Terkunci" : "Proses Operasional",
         optimizationScore: l.status === "final_h7" ? 97 : 89,
         statusText: l.status === "final_h7" ? "H-7 Aktif" : l.status.toUpperCase(),
       };
     });
 
-  const allItems = [...dynamicLeadEvents, ...STATIC_PERFORMANCES];
+  const allItems = dynamicLeadEvents;
 
   const filteredItems = allItems.filter((item) => {
     const matchesSearch =
@@ -214,7 +147,10 @@ export function PerformanceTable() {
               </tr>
             ) : (
               filteredItems.map((item) => {
-                const marginPercent = Math.round((item.netProfit / item.contractRevenue) * 100);
+                const marginPercent =
+                  item.contractRevenue > 0
+                    ? Math.round((item.netProfit / item.contractRevenue) * 100)
+                    : 0;
                 return (
                   <tr
                     key={item.id}
