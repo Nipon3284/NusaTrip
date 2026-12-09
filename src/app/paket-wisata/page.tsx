@@ -79,23 +79,24 @@ export default function PaketWisataPage() {
     return true;
   });
 
-  const handleCheckout = () => {
-    if (!selectedPkg) return;
+  const handleCheckout = async () => {
+    if (!selectedPkg || isCheckingOut) return;
     if (!customerAuth) {
       setIsGoogleModalOpen(true);
       return;
     }
     setIsCheckingOut(true);
 
-    setTimeout(() => {
+    try {
       const totalContract = selectedPkg.price * catalogPax;
       const dp40 = Math.round(totalContract * 0.4);
       const newOrderId = `ORD-CAT-${Date.now().toString().slice(-4)}`;
 
-      addCustomerLead({
+      const savedId = await addCustomerLead({
+        id: newOrderId,
         name: customerAuth.name,
         institution: customerAuth.institution || "Ritel Pelanggan",
-        phone: customerAuth.phone || "08123456789",
+        phone: customerAuth.phone || "081234567890",
         destination: selectedPkg.destination,
         category: "Katalog Siap Berangkat",
         pax: catalogPax,
@@ -121,9 +122,16 @@ export default function PaketWisataPage() {
         selectedSpots: selectedPkg.spots,
       });
 
+      setCheckoutSuccessId(savedId);
+    } catch (err) {
+      alert(
+        err instanceof Error
+          ? err.message
+          : "Gagal memproses pemesanan ke database. Silakan coba kembali."
+      );
+    } finally {
       setIsCheckingOut(false);
-      setCheckoutSuccessId(newOrderId);
-    }, 600);
+    }
   };
 
   return (

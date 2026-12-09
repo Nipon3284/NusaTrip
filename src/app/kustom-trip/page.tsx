@@ -135,6 +135,8 @@ export default function KustomTripPage() {
   const [wizardHotelStar, setWizardHotelStar] = useState<"Bintang 2" | "Bintang 3" | "Bintang 4">("Bintang 3");
   const [wizardNotes, setWizardNotes] = useState("");
   const [createdSuccessId, setCreatedSuccessId] = useState<string | null>(null);
+  const [isSubmittingDeal, setIsSubmittingDeal] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   // Negotiation state in Step 4
   const [negoInputBid, setNegoInputBid] = useState<number>(45000000);
@@ -266,43 +268,87 @@ export default function KustomTripPage() {
     }, 600);
   };
 
+  const handleStep1Next = () => {
+    const resolvedName = (wizardName || customerAuth?.name || "").trim();
+    const resolvedPhone = (wizardPhone || customerAuth?.phone || "").trim();
+
+    if (resolvedName.length < 2) {
+      alert("Silakan isi Nama Pemesan (minimal 2 karakter).");
+      return;
+    }
+    if (resolvedPhone && (resolvedPhone.length < 8 || !/^[0-9+\s\-()]+$/.test(resolvedPhone))) {
+      alert("Format Nomor WhatsApp tidak valid (minimal 8 digit angka).");
+      return;
+    }
+    if (!wizardPhone && !customerAuth?.phone) {
+      alert("Silakan isi Nomor WhatsApp aktif (minimal 8 digit).");
+      return;
+    }
+    setWizardStep(2);
+  };
+
   const handleLockDealAndIssueDP = async () => {
+    if (isSubmittingDeal) return;
     if (!customerAuth) {
       setIsGoogleModalOpen(true);
       return;
     }
+
+    const resolvedName = (wizardName || customerAuth.name || "").trim();
+    const resolvedPhone = (wizardPhone || customerAuth.phone || "081234567890").trim();
+    if (resolvedName.length < 2) {
+      setSubmitError("Nama pemesan minimal 2 karakter. Silakan kembali ke Langkah 1.");
+      return;
+    }
+    if (resolvedPhone.length < 8 || !/^[0-9+\s\-()]+$/.test(resolvedPhone)) {
+      setSubmitError("Nomor WhatsApp minimal 8 digit angka yang valid. Silakan kembali ke Langkah 1.");
+      return;
+    }
+
     const finalDeal = negoInputBid || wizardBudget;
     const dp40 = Math.round(finalDeal * 0.4);
 
-    const newLeadId = await addCustomerLead({
-      name: wizardName || customerAuth.name,
-      institution: wizardInstitution || customerAuth.institution || "B2B Rombongan",
-      phone: wizardPhone || customerAuth.phone || "081234567890",
-      destination: wizardDestination,
-      category: wizardCategory,
-      pax: wizardPax,
-      days: wizardDays,
-      hotel: wizardHotelStar,
-      budget: finalDeal,
-      customerBid: finalDeal,
-      bottomLineCost: calculatedBottomLineCost,
-      targetMargin: Math.round(finalDeal - calculatedBottomLineCost),
-      dpAmount: dp40,
-      repaymentAmount: finalDeal - dp40,
-      isDealApproved: true,
-      orderTrack: "kustom_b2b",
-      commandCenterPhase: "masa_tunggu",
-      status: "menunggu_dp",
-      userId: customerAuth.id || customerAuth.uid,
-      userEmail: customerAuth.email,
-      selectedSpots: wizardSelectedSpots,
-      notes: wizardNotes,
-      departureDate: "2026-11-28",
-      negotiationMessages: negoMessages,
-    });
+    setIsSubmittingDeal(true);
+    setSubmitError(null);
+    try {
+      const newLeadId = await addCustomerLead({
+        name: resolvedName,
+        institution: wizardInstitution.trim() || customerAuth.institution || "B2B Rombongan",
+        phone: resolvedPhone,
+        destination: wizardDestination,
+        category: wizardCategory,
+        pax: wizardPax,
+        days: wizardDays,
+        hotel: wizardHotelStar,
+        budget: finalDeal,
+        customerBid: finalDeal,
+        bottomLineCost: calculatedBottomLineCost,
+        targetMargin: Math.round(finalDeal - calculatedBottomLineCost),
+        dpAmount: dp40,
+        repaymentAmount: finalDeal - dp40,
+        isDealApproved: true,
+        orderTrack: "kustom_b2b",
+        commandCenterPhase: "masa_tunggu",
+        status: "menunggu_dp",
+        userId: customerAuth.id || customerAuth.uid,
+        userEmail: customerAuth.email,
+        selectedSpots: wizardSelectedSpots,
+        notes: wizardNotes,
+        departureDate: "2026-11-28",
+        negotiationMessages: negoMessages,
+      });
 
-    setIsDealLocked(true);
-    setCreatedSuccessId(newLeadId);
+      setIsDealLocked(true);
+      setCreatedSuccessId(newLeadId);
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error
+          ? err.message
+          : "Gagal menyimpan pengajuan trip ke database. Silakan coba kembali."
+      );
+    } finally {
+      setIsSubmittingDeal(false);
+    }
   };
 
   return (
@@ -503,7 +549,7 @@ export default function KustomTripPage() {
                     <Button
                       size="md"
                       variant="gradient"
-                      onClick={() => setWizardStep(2)}
+                      onClick={handleStep1Next}
                       className="gap-2 text-xs font-bold"
                     >
                       <span>Lanjut: Pilih Lokawisata</span>
@@ -716,9 +762,16 @@ export default function KustomTripPage() {
                     </Button>
                   </div>
 
+                  {submitError && (
+                    <div className="p-3 rounded-xl border border-rose-300 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-200 text-xs flex items-center gap-2">
+                      <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600" />
+                      <span>{submitError}</span>
+                    </div>
+                  )}
+
                   {/* Final Deal Confirmation Button */}
                   <div className="pt-4 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <Button variant="outline" size="md" onClick={() => setWizardStep(3)} className="gap-2 text-xs">
+                    <Button variant="outline" size="md" onClick={() => setWizardStep(3)} disabled={isSubmittingDeal} className="gap-2 text-xs">
                       <ArrowLeft className="w-4 h-4" />
                       <span>Kembali ke Fasilitas</span>
                     </Button>
@@ -727,11 +780,14 @@ export default function KustomTripPage() {
                       size="md"
                       variant="gradient"
                       onClick={handleLockDealAndIssueDP}
+                      disabled={isSubmittingDeal}
                       className="gap-2 text-xs font-bold"
                     >
                       <ShieldCheck className="w-4 h-4" />
                       <span>
-                        Setujui Deal & Kunci Tagihan DP 40% ({formatRupiah(Math.round((negoInputBid || wizardBudget) * 0.4))})
+                        {isSubmittingDeal
+                          ? "Menyimpan Pengajuan ke Database..."
+                          : `Setujui Deal & Kunci Tagihan DP 40% (${formatRupiah(Math.round((negoInputBid || wizardBudget) * 0.4))})`}
                       </span>
                     </Button>
                   </div>

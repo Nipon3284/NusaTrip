@@ -47,6 +47,7 @@ import {
   sendNegotiationMessage,
   saveCustomerProfile,
   logoutCustomer,
+  syncCustomerLeadsFromServer,
   type CustomerLeadItem,
 } from "@/lib/data/tour-store";
 import { GoogleSSOModal } from "@/components/auth/google-sso-modal";
@@ -152,6 +153,8 @@ export default function CustomerDashboardPage() {
       if (!customerAuth.isProfileComplete) {
         setIsProfileModalOpen(true);
       }
+
+      syncCustomerLeadsFromServer(customerAuth.email, customerAuth.id || customerAuth.uid);
     }
   }, [customerAuth]);
 

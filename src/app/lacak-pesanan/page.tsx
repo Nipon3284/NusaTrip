@@ -38,6 +38,8 @@ import {
   updateLeadDetails,
   updateRepaymentStatus,
   submitComponentRating,
+  lookupLeadByIdFromServer,
+  syncCustomerLeadsFromServer,
   type CustomerLeadItem,
 } from "@/lib/data/tour-store";
 import { GoogleSSOModal } from "@/components/auth/google-sso-modal";
@@ -66,10 +68,12 @@ const getRealActivePhase = (
 
 function LacakPesananContent() {
   const searchParams = useSearchParams();
+  const customerAuth = useCustomerAuth();
   const leads = useCustomerLeads();
   const [lookupOrderId, setLookupOrderId] = useState("");
   const [searchedLead, setSearchedLead] = useState<CustomerLeadItem | null>(null);
   const [lookupError, setLookupError] = useState("");
+  const [isSearchingServer, setIsSearchingServer] = useState(false);
   const [activeCommandPhase, setActiveCommandPhase] = useState<
     "masa_tunggu" | "h7_terbuka" | "hari_h_berjalan" | "selesai_h1"
   >("masa_tunggu");
@@ -95,19 +99,40 @@ function LacakPesananContent() {
     }).format(val);
   };
 
-  const handleLookup = (idToSearch?: string) => {
-    const target = (idToSearch || lookupOrderId).trim().toLowerCase();
+  // Sinkronkan pesanan akun pelanggan dari server saat masuk halaman lacak
+  useEffect(() => {
+    if (customerAuth && (customerAuth.email || customerAuth.id || customerAuth.uid)) {
+      syncCustomerLeadsFromServer(customerAuth.email, customerAuth.id || customerAuth.uid);
+    }
+  }, [customerAuth]);
+
+  const handleLookup = async (idToSearch?: string) => {
+    const rawTarget = (idToSearch ?? lookupOrderId).trim();
+    const target = rawTarget.toLowerCase();
     if (!target) return;
 
-    const found = leads.find((l) => l.id.toLowerCase() === target);
-    if (found) {
-      setSearchedLead(found);
+    const localFound = leads.find((l) => l.id.toLowerCase() === target);
+    if (localFound) {
+      setSearchedLead(localFound);
       setLookupError("");
-      setCustomerBidInput(found.customerBid || found.budget || 0);
-      setActiveCommandPhase(getRealActivePhase(found));
+      setCustomerBidInput(localFound.customerBid || localFound.budget || 0);
+      setActiveCommandPhase(getRealActivePhase(localFound));
+      return;
+    }
+
+    setIsSearchingServer(true);
+    setLookupError("");
+    const serverFound = await lookupLeadByIdFromServer(rawTarget);
+    setIsSearchingServer(false);
+
+    if (serverFound) {
+      setSearchedLead(serverFound);
+      setLookupError("");
+      setCustomerBidInput(serverFound.customerBid || serverFound.budget || 0);
+      setActiveCommandPhase(getRealActivePhase(serverFound));
     } else {
       setSearchedLead(null);
-      setLookupError(`Nomor pesanan "${target}" tidak ditemukan. Pastikan format ID sesuai.`);
+      setLookupError(`Nomor pesanan "${rawTarget}" tidak ditemukan. Pastikan format ID sesuai.`);
     }
   };
 
@@ -116,13 +141,10 @@ function LacakPesananContent() {
     const urlId = searchParams.get("id");
     if (urlId) {
       setLookupOrderId(urlId);
-      handleLookup(urlId);
-    } else if (leads.length > 0) {
+      void handleLookup(urlId);
+    } else if (leads.length > 0 && !searchedLead) {
       setLookupOrderId(leads[0].id);
-      handleLookup(leads[0].id);
-    } else {
-      setSearchedLead(null);
-      setLookupError("");
+      void handleLookup(leads[0].id);
     }
   }, [searchParams, leads]);
 
@@ -170,8 +192,8 @@ function LacakPesananContent() {
             onChange={(e) => setLookupOrderId(e.target.value)}
             className="flex-1 h-10 px-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--surface-page)] text-xs text-[var(--text-primary)] font-mono font-bold"
           />
-          <Button size="md" variant="gradient" onClick={() => handleLookup()} className="text-xs font-bold shrink-0">
-            Cari Pesanan
+          <Button size="md" variant="gradient" onClick={() => void handleLookup()} disabled={isSearchingServer} className="text-xs font-bold shrink-0">
+            {isSearchingServer ? "Mencari..." : "Cari Pesanan"}
           </Button>
         </div>
 

@@ -63,15 +63,28 @@ if (typeof window !== "undefined") {
     })
     .catch(() => {});
 
-  fetch("/api/leads")
-    .then((r) => {
+  fetch("/api/leads", { cache: "no-store" })
+    .then(async (r) => {
       if (r.ok) return r.json();
+      const auth = getCustomerAuthSnapshot();
+      if (auth && (auth.email || auth.id || auth.uid)) {
+        const params = new URLSearchParams();
+        if (auth.email) params.set("email", auth.email);
+        if (auth.id || auth.uid) params.set("userId", auth.id || auth.uid || "");
+        const cr = await fetch(`/api/leads?${params.toString()}`, { cache: "no-store" });
+        if (cr.ok) return cr.json();
+      }
       return null;
     })
     .then((d) => {
       if (d && Array.isArray(d.leads) && d.leads.length > 0) {
-        localStorage.setItem("nusatrip_leads", JSON.stringify(d.leads));
-        emitChange();
+        const current = getLeadsSnapshot();
+        const mergedMap = new Map<string, CustomerLeadItem>();
+        d.leads.forEach((item: CustomerLeadItem) => mergedMap.set(item.id, item));
+        current.forEach((item) => {
+          if (!mergedMap.has(item.id)) mergedMap.set(item.id, item);
+        });
+        saveCustomerLeads(Array.from(mergedMap.values()), false);
       }
     })
     .catch(() => {});
@@ -244,19 +257,71 @@ export const saveCustomerLeads = (leads: CustomerLeadItem[], syncToServer = true
   }
 };
 
-export const addCustomerLead = async (
-  lead: Omit<CustomerLeadItem, "id" | "createdAt" | "status"> & { status?: LeadStatus }
-): Promise<string> => {
+export const upsertLocalLead = (lead: CustomerLeadItem) => {
+  if (typeof window === "undefined") return;
   const current = getLeadsSnapshot();
+  const updated = [lead, ...current.filter((item) => item.id !== lead.id)];
+  saveCustomerLeads(updated, false);
+};
+
+export const syncCustomerLeadsFromServer = async (
+  email?: string,
+  userId?: string
+): Promise<CustomerLeadItem[]> => {
+  if (typeof window === "undefined") return EMPTY_LEADS;
+  const params = new URLSearchParams();
+  if (email) params.set("email", email);
+  if (userId) params.set("userId", userId);
+  if (!params.toString()) return EMPTY_LEADS;
+
+  try {
+    const res = await fetch(`/api/leads?${params.toString()}`, { cache: "no-store" });
+    if (!res.ok) return EMPTY_LEADS;
+    const data = await res.json();
+    if (data && Array.isArray(data.leads)) {
+      const current = getLeadsSnapshot();
+      const mergedMap = new Map<string, CustomerLeadItem>();
+      data.leads.forEach((item: CustomerLeadItem) => mergedMap.set(item.id, item));
+      current.forEach((item) => {
+        if (!mergedMap.has(item.id)) mergedMap.set(item.id, item);
+      });
+      saveCustomerLeads(Array.from(mergedMap.values()), false);
+      return data.leads;
+    }
+  } catch {}
+  return EMPTY_LEADS;
+};
+
+export const lookupLeadByIdFromServer = async (
+  id: string
+): Promise<CustomerLeadItem | null> => {
+  if (typeof window === "undefined" || !id.trim()) return null;
+  try {
+    const res = await fetch(`/api/leads?id=${encodeURIComponent(id.trim())}`, {
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (data && data.lead) {
+      upsertLocalLead(data.lead);
+      return data.lead as CustomerLeadItem;
+    }
+  } catch {}
+  return null;
+};
+
+export const addCustomerLead = async (
+  lead: Omit<CustomerLeadItem, "id" | "createdAt" | "status"> & { id?: string; status?: LeadStatus }
+): Promise<string> => {
   const now = new Date();
   const timeStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")} WIB`;
-  
+
   // Hitung modal Z-Minimum estimasi (Per pax Rp 350.000/hari + Transport Rp 4.5jt/hari / pax)
   const estCostPerPax = (lead.days || 2) * 380000;
   const estTransport = (lead.days || 2) * 5500000;
   const bottomLineCost = Math.round(estCostPerPax * (lead.pax || 20) + estTransport);
 
-  const newId = `LEAD-${Math.floor(1000 + Math.random() * 9000)}`;
+  const newId = lead.id || `LEAD-${Math.floor(1000 + Math.random() * 9000)}`;
   const auth = getCustomerAuthSnapshot();
   const newLead: CustomerLeadItem = {
     ...lead,
@@ -265,30 +330,38 @@ export const addCustomerLead = async (
     userEmail: lead.userEmail || auth?.email || undefined,
     createdAt: timeStr,
     status: lead.status || "baru",
-    customerBid: lead.budget || Math.round(bottomLineCost * 1.2),
+    customerBid: lead.customerBid || lead.budget || Math.round(bottomLineCost * 1.2),
     bottomLineCost: lead.bottomLineCost || bottomLineCost,
-    targetMargin: lead.targetMargin || Math.round(bottomLineCost * 0.22),
+    targetMargin: lead.targetMargin ?? Math.round(bottomLineCost * 0.22),
     pettyCashInitial: 1500000,
     fieldExpenses: [],
   };
 
-  saveCustomerLeads([newLead, ...current]);
+  const res = await fetch("/api/leads", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(newLead),
+  });
 
-  try {
-    await fetch("/api/leads", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(newLead),
-    });
-  } catch {}
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => ({}));
+    throw new Error(errBody.error || "Gagal menyimpan pesanan ke database.");
+  }
 
-  return newId;
+  const resData = await res.json().catch(() => ({}));
+  const confirmedLead: CustomerLeadItem = {
+    ...newLead,
+    ...(resData.lead || {}),
+  };
+
+  upsertLocalLead(confirmedLead);
+  return confirmedLead.id;
 };
 
 export const updateLeadStatus = async (id: string, status: LeadStatus) => {
   const current = getLeadsSnapshot();
   const updated = current.map((item) => (item.id === id ? { ...item, status } : item));
-  saveCustomerLeads(updated);
+  saveCustomerLeads(updated, false);
 
   try {
     await fetch("/api/leads", {
@@ -302,7 +375,7 @@ export const updateLeadStatus = async (id: string, status: LeadStatus) => {
 export const updateLeadDetails = async (id: string, updates: Partial<CustomerLeadItem>) => {
   const current = getLeadsSnapshot();
   const updated = current.map((item) => (item.id === id ? { ...item, ...updates } : item));
-  saveCustomerLeads(updated);
+  saveCustomerLeads(updated, false);
 
   try {
     await fetch("/api/leads", {
@@ -319,14 +392,21 @@ export const addLeadFieldExpense = (leadId: string, expense: Omit<FieldExpenseIt
     ...expense,
     id: "fe-" + Date.now(),
   };
+  let nextExpenses: FieldExpenseItem[] = [newExpense];
   const updated = current.map((item) => {
     if (item.id === leadId) {
       const existing = item.fieldExpenses || [];
-      return { ...item, fieldExpenses: [newExpense, ...existing] };
+      nextExpenses = [newExpense, ...existing];
+      return { ...item, fieldExpenses: nextExpenses };
     }
     return item;
   });
-  saveCustomerLeads(updated);
+  saveCustomerLeads(updated, false);
+  fetch("/api/leads", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id: leadId, fieldExpenses: nextExpenses }),
+  }).catch(() => {});
 };
 
 // ─── PARTNERS & GIS STORE ─────────────────────────────────────
@@ -566,6 +646,8 @@ export const sendNegotiationMessage = (
   sender: "pelanggan" | "admin" = "pelanggan"
 ) => {
   const current = getLeadsSnapshot();
+  let nextMessages: CustomerLeadItem["negotiationMessages"] = undefined;
+  let nextBid: number | undefined = undefined;
   const updated = current.map((lead) => {
     if (lead.id === leadId) {
       const messages = lead.negotiationMessages || [];
@@ -576,15 +658,24 @@ export const sendNegotiationMessage = (
         proposedBid,
         timestamp: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + " WIB",
       };
+      nextMessages = [...messages, newMsg];
+      nextBid = proposedBid ?? lead.customerBid;
       return {
         ...lead,
-        customerBid: proposedBid ?? lead.customerBid,
-        negotiationMessages: [...messages, newMsg],
+        customerBid: nextBid,
+        negotiationMessages: nextMessages,
       };
     }
     return lead;
   });
-  saveCustomerLeads(updated);
+  saveCustomerLeads(updated, false);
+  if (nextMessages) {
+    fetch("/api/leads", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: leadId, customerBid: nextBid, negotiationMessages: nextMessages }),
+    }).catch(() => {});
+  }
 };
 
 export const submitComponentRating = (
@@ -598,19 +689,25 @@ export const submitComponentRating = (
   }
 ) => {
   const current = getLeadsSnapshot();
+  const nextRatings = {
+    ...ratings,
+    waktuRating: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + " WIB",
+  };
   const updated = current.map((lead) => {
     if (lead.id === leadId) {
       return {
         ...lead,
-        componentRatings: {
-          ...ratings,
-          waktuRating: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + " WIB",
-        },
+        componentRatings: nextRatings,
       };
     }
     return lead;
   });
-  saveCustomerLeads(updated);
+  saveCustomerLeads(updated, false);
+  fetch("/api/leads", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id: leadId, componentRatings: nextRatings }),
+  }).catch(() => {});
 };
 
 export const updateRepaymentStatus = (leadId: string, isPaid: boolean) => {
@@ -624,7 +721,12 @@ export const updateRepaymentStatus = (leadId: string, isPaid: boolean) => {
     }
     return lead;
   });
-  saveCustomerLeads(updated);
+  saveCustomerLeads(updated, false);
+  fetch("/api/leads", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id: leadId, isRepaymentPaid: isPaid }),
+  }).catch(() => {});
 };
 
 export const updateWebBeaconLocation = (
@@ -635,24 +737,33 @@ export const updateWebBeaconLocation = (
   statusRundown: string
 ) => {
   const current = getLeadsSnapshot();
+  let nextBeacon: CustomerLeadItem["webBeacon"] = undefined;
   const updated = current.map((lead) => {
     if (lead.id === leadId) {
+      nextBeacon = {
+        token: lead.webBeacon?.token || "wb-" + Date.now(),
+        isActive: true,
+        busLat,
+        busLng,
+        speedKmh,
+        lastUpdated: "Baru saja",
+        statusRundown,
+      };
       return {
         ...lead,
-        webBeacon: {
-          token: lead.webBeacon?.token || "wb-" + Date.now(),
-          isActive: true,
-          busLat,
-          busLng,
-          speedKmh,
-          lastUpdated: "Baru saja",
-          statusRundown,
-        },
+        webBeacon: nextBeacon,
       };
     }
     return lead;
   });
-  saveCustomerLeads(updated);
+  saveCustomerLeads(updated, false);
+  if (nextBeacon) {
+    fetch("/api/leads", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: leadId, webBeacon: nextBeacon }),
+    }).catch(() => {});
+  }
 };
 
 // ─── HERO BACKGROUND SETTINGS STORE ──────────────────────────
