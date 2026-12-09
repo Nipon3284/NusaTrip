@@ -100,8 +100,8 @@ export function ModuleOverview({
     },
     {
       id: "payments" as AdminTab,
-      title: "Keuangan & Kas",
-      sub: "Escrow & Petty Cash",
+      title: "Keuangan & Escrow",
+      sub: "Kontrak, DP & Pelunasan",
       icon: <Wallet className="w-4 h-4 text-emerald-500" />,
       tag: "Keuangan",
     },

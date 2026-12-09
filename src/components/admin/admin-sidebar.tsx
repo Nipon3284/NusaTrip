@@ -86,7 +86,7 @@ export function AdminSidebar({
     },
     {
       id: "payments",
-      label: "Keuangan & Kas Lapangan",
+      label: "Keuangan & Escrow",
       icon: <CreditCard className="w-[18px] h-[18px] shrink-0 text-emerald-500" />,
     },
     {

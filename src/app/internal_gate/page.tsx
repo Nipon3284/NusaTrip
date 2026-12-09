@@ -130,7 +130,7 @@ export default function InternalGatePage() {
     "mitra-mapping": "Manajemen Zona Wilayah & Peta Mitra (GIS)",
     "lp-optimizer": "Rekomendasi Paket Wisata Cerdas (Linear Programming)",
     leads: "Inbox Permintaan Kustom & Negosiasi",
-    payments: "Manajemen Escrow & Kas Lapangan",
+    payments: "Manajemen Keuangan & Rekonsiliasi Escrow",
     "cms-packages": "Kelola Paket Wisata (Landing Page CMS)",
   };
 
