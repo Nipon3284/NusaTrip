@@ -111,6 +111,7 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
   const [targetRevenue, setTargetRevenue] = useState<number>(65000000); // Plafon harga jual / tawaran klien
 
   const [isSolving, setIsSolving] = useState<boolean>(false);
+  const [hasSolved, setHasSolved] = useState<boolean>(false);
   const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
   const [appliedLeadSuccess, setAppliedLeadSuccess] = useState<{
     leadId: string;
@@ -174,6 +175,7 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
 
   const handleSelectLead = (leadId: string) => {
     setSelectedLeadId(leadId);
+    setHasSolved(false);
     setAppliedLeadSuccess(null);
     setSaveSuccessMsg(null);
 
@@ -364,11 +366,16 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
     setAppliedLeadSuccess(null);
     setTimeout(() => {
       setIsSolving(false);
+      setHasSolved(true);
     }, 350);
   };
 
   // Apply LP Result directly to Customer Lead (Stores Z-Min, targetMargin, and allocatedVendors)
   const handleApplyToLead = async () => {
+    if (!hasSolved) {
+      alert('Silakan tekan tombol "Hitung Rekomendasi LP" terlebih dahulu.');
+      return;
+    }
     if (!activeSelectedLead) {
       alert("Silakan pilih pesanan pelanggan terlebih dahulu untuk menerapkan hasil LP.");
       return;
@@ -432,6 +439,10 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
   };
 
   const handleSaveToCatalog = () => {
+    if (!hasSolved) {
+      alert('Silakan tekan tombol "Hitung Rekomendasi LP" terlebih dahulu.');
+      return;
+    }
     addTourPackage({
       title: `${durationDays}D${durationDays - 1}N Eksplorasi ${selectedZone.replace("Zona ", "")} Hemat`,
       destination: selectedZone.replace("Zona ", "").split(" & ")[0] || "Yogyakarta",
@@ -513,6 +524,7 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
                   type="button"
                   onClick={() => {
                     setIsManualOverride(false);
+                    setHasSolved(false);
                     syncWithLead(activeSelectedLead);
                   }}
                   className="text-[10px] text-indigo-600 dark:text-indigo-400 font-semibold hover:underline flex items-center gap-1"
@@ -594,6 +606,7 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
               onChange={(val) => {
                 setSelectedZone(val);
                 setIsManualOverride(true);
+                setHasSolved(false);
               }}
               options={zoneOptions}
             />
@@ -612,6 +625,7 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
                 onChange={(e) => {
                   setPaxCount(Math.max(1, Number(e.target.value)));
                   setIsManualOverride(true);
+                  setHasSolved(false);
                 }}
                 className="w-full h-9 px-3 rounded-xl border border-[var(--border-default)] bg-[var(--surface-card)] text-xs font-bold text-[var(--text-primary)] outline-none focus:ring-2 focus:ring-indigo-500"
               />
@@ -629,6 +643,7 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
                 onChange={(e) => {
                   setDurationDays(Math.max(1, Number(e.target.value)));
                   setIsManualOverride(true);
+                  setHasSolved(false);
                 }}
                 className="w-full h-9 px-3 rounded-xl border border-[var(--border-default)] bg-[var(--surface-card)] text-xs font-bold text-[var(--text-primary)] outline-none focus:ring-2 focus:ring-indigo-500"
               />
@@ -644,6 +659,7 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
               onChange={(val) => {
                 setTargetHotelStar(val as any);
                 setIsManualOverride(true);
+                setHasSolved(false);
               }}
               options={[
                 { value: "Bintang 2", label: "Bintang 2 (Ekonomis - Min. Budget)" },
@@ -665,6 +681,7 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
               onChange={(e) => {
                 setTargetRevenue(Number(e.target.value));
                 setIsManualOverride(true);
+                setHasSolved(false);
               }}
               className="w-full h-9 px-3 rounded-xl border border-[var(--border-default)] bg-[var(--surface-card)] text-xs font-bold text-indigo-600 outline-none focus:ring-2 focus:ring-indigo-500"
             />
@@ -696,10 +713,10 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
               </span>
               <div className="mt-2">
                 <div className="text-xl font-extrabold text-indigo-600 dark:text-indigo-400">
-                  {formatRupiah(lpSolution.totalLpCost)}
+                  {hasSolved ? formatRupiah(lpSolution.totalLpCost) : "Rp 0"}
                 </div>
                 <span className="text-[10px] text-[var(--text-muted)] block mt-0.5">
-                  Modal terendah matematis
+                  {hasSolved ? "Modal terendah matematis" : "Belum dijalankan"}
                 </span>
               </div>
             </div>
@@ -711,15 +728,15 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
                   Efisiensi Penghematan
                 </span>
                 <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 dark:bg-emerald-900/60 px-1.5 py-0.2 rounded">
-                  -{lpSolution.savingsPercentage}%
+                  {hasSolved ? `-${lpSolution.savingsPercentage}%` : "0%"}
                 </span>
               </div>
               <div className="mt-2">
                 <div className="text-xl font-extrabold text-emerald-600 dark:text-emerald-400">
-                  {formatRupiah(lpSolution.totalSavings)}
+                  {hasSolved ? formatRupiah(lpSolution.totalSavings) : "Rp 0"}
                 </div>
                 <span className="text-[10px] text-emerald-700/80 dark:text-emerald-300/80 block mt-0.5">
-                  Terselamatkan vs tarif normal
+                  {hasSolved ? "Terselamatkan vs tarif normal" : "Menunggu kalkulasi LP"}
                 </span>
               </div>
             </div>
@@ -727,7 +744,9 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
             {/* Net Profit Margin Perusahaan */}
             <div
               className={`p-4 rounded-xl border shadow-xs flex flex-col justify-between ${
-                lpSolution.netProfit >= 0
+                !hasSolved
+                  ? "border-[var(--border-subtle)] bg-[var(--surface-card)]"
+                  : lpSolution.netProfit >= 0
                   ? "border-indigo-200 dark:border-indigo-800/60 bg-gradient-to-br from-indigo-50/80 to-cyan-50/50 dark:from-indigo-950/40 dark:to-cyan-950/20"
                   : "border-rose-200 dark:border-rose-800/60 bg-rose-50/50 dark:bg-rose-950/20"
               }`}
@@ -738,33 +757,45 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
                 </span>
                 <span
                   className={`text-[10px] font-extrabold px-1.5 py-0.2 rounded border ${
-                    lpSolution.netProfit >= 0
+                    !hasSolved
+                      ? "text-[var(--text-muted)] bg-[var(--surface-page)] border-[var(--border-subtle)]"
+                      : lpSolution.netProfit >= 0
                       ? "text-emerald-600 dark:text-emerald-400 bg-white dark:bg-slate-900 border-indigo-200"
                       : "text-rose-600 bg-white dark:bg-slate-900 border-rose-200"
                   }`}
                 >
-                  {lpSolution.netProfit >= 0 ? `+${lpSolution.profitMarginPercentage}% Margin` : "Defisit"}
+                  {!hasSolved
+                    ? "0% Margin"
+                    : lpSolution.netProfit >= 0
+                    ? `+${lpSolution.profitMarginPercentage}% Margin`
+                    : "Defisit"}
                 </span>
               </div>
               <div className="mt-2">
                 <div
                   className={`text-xl font-black ${
-                    lpSolution.netProfit >= 0
+                    !hasSolved
+                      ? "text-[var(--text-muted)]"
+                      : lpSolution.netProfit >= 0
                       ? "text-indigo-700 dark:text-indigo-300"
                       : "text-rose-600 dark:text-rose-400"
                   }`}
                 >
-                  {formatRupiah(lpSolution.netProfit)}
+                  {hasSolved ? formatRupiah(lpSolution.netProfit) : "Rp 0"}
                 </div>
                 <span className="text-[10px] text-[var(--text-muted)] block mt-0.5">
-                  {lpSolution.netProfit >= 0 ? "Keuntungan riil perusahaan" : "Di bawah modal dasar vendor"}
+                  {!hasSolved
+                    ? "Menunggu kalkulasi solver"
+                    : lpSolution.netProfit >= 0
+                    ? "Keuntungan riil perusahaan"
+                    : "Di bawah modal dasar vendor"}
                 </span>
               </div>
             </div>
           </div>
 
           {/* SENSITIVITY & PROFITABILITY EVALUATION BANNER */}
-          {lpSolution.netProfit >= 0 ? (
+          {hasSolved && (lpSolution.netProfit >= 0 ? (
             <div className="p-3.5 rounded-xl border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/50 dark:bg-emerald-950/30 text-xs flex items-start gap-3">
               <TrendingUp className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
               <div className="space-y-0.5">
@@ -793,7 +824,7 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
                 </p>
               </div>
             </div>
-          )}
+          ))}
 
           {/* Recommended Partner Bundle Details Card */}
           <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5 sm:p-6 shadow-md space-y-4">
@@ -803,16 +834,39 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
                   Kombinasi Paket Wisata Paling Ekonomis (Rekomendasi LP)
                 </h3>
                 <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                  Rincian alokasi mitra terpilih dengan harga modal satuan terendah di {selectedZone}
+                  {hasSolved
+                    ? `Rincian alokasi mitra terpilih dengan harga modal satuan terendah di ${selectedZone}`
+                    : `Tekan tombol "Hitung Rekomendasi LP" untuk mengalkulasi kombinasi mitra termurah di ${selectedZone}`}
                 </p>
               </div>
 
-              <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-200">
-                100% Feasible Constraints
+              <span
+                className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                  hasSolved
+                    ? "text-emerald-700 bg-emerald-100 dark:bg-emerald-950/60 border-emerald-200"
+                    : "text-[var(--text-muted)] bg-[var(--surface-page)] border-[var(--border-subtle)]"
+                }`}
+              >
+                {hasSolved ? "100% Feasible Constraints" : "Belum Dihitung"}
               </span>
             </div>
 
-            {/* List of 4 Chosen Vendor Components */}
+            {!hasSolved ? (
+              <div className="p-8 rounded-xl border border-dashed border-[var(--border-default)] bg-[var(--surface-page)] text-center space-y-3">
+                <div className="w-11 h-11 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 flex items-center justify-center mx-auto">
+                  <Play className="w-5 h-5" />
+                </div>
+                <div className="space-y-1 max-w-md mx-auto">
+                  <h4 className="text-xs font-bold text-[var(--text-primary)]">
+                    Hasil Rekomendasi LP Masih Kosong
+                  </h4>
+                  <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+                    Sesuaikan parameter target wisata di panel kiri, lalu klik tombol{" "}
+                    <strong>&ldquo;Hitung Rekomendasi LP&rdquo;</strong> untuk menampilkan rincian alokasi hotel, restoran, dan armada paling ekonomis.
+                  </p>
+                </div>
+              </div>
+            ) : (
             <div className="space-y-2.5 text-xs">
               {/* 1. Hotel Rekomendasi */}
               <div className="p-3.5 rounded-xl border border-cyan-200 dark:border-cyan-800/60 bg-cyan-50/30 dark:bg-cyan-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -921,6 +975,7 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
                 </div>
               </div>
             </div>
+            )}
 
             {/* Success Message Banner for Catalog Save */}
             {saveSuccessMsg && (
@@ -962,7 +1017,7 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
             {/* Quick Action Buttons */}
             <div className="pt-3 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <span className="text-[11px] text-[var(--text-muted)]">
-                Solver: <strong>Simplex Bounded LP</strong> &bull; Latensi: 11ms
+                Solver: <strong>Simplex Bounded LP</strong> &bull; {hasSolved ? "Latensi: 11ms" : "Siaga"}
               </span>
 
               <div className="flex flex-wrap items-center gap-2.5">
@@ -970,6 +1025,7 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
                   variant="outline"
                   size="sm"
                   onClick={handleSaveToCatalog}
+                  disabled={!hasSolved}
                   className="gap-1.5 text-xs font-semibold"
                 >
                   <BookmarkCheck className="w-3.5 h-3.5 text-indigo-600" />
@@ -981,6 +1037,7 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
                     variant="gradient"
                     size="sm"
                     onClick={handleApplyToLead}
+                    disabled={!hasSolved}
                     className="gap-1.5 text-xs font-semibold shadow-xs"
                   >
                     <ArrowRight className="w-3.5 h-3.5" />
