@@ -3,11 +3,8 @@
 import React, { useState } from "react";
 import {
   MapPin,
-  Layers,
-  Merge,
-  PieChart,
-  Users,
-  Compass,
+  Inbox,
+  Briefcase,
   ArrowRight,
   Cpu,
   AlertTriangle,
@@ -55,25 +52,25 @@ export function ModuleOverview({
       tag: "Simplex Min Z",
     },
     {
-      id: "supply-chain" as AdminTab,
-      title: "Rantai Pasok",
-      sub: "Minimasi Biaya Vendor",
-      icon: <Layers className="w-4 h-4 text-slate-500" />,
-      tag: "Optimasi",
+      id: "leads" as AdminTab,
+      title: "Pesanan & Nego CRM",
+      sub: "Inbox Lead & Deal DP",
+      icon: <Inbox className="w-4 h-4 text-rose-500" />,
+      tag: "CRM Real",
     },
     {
-      id: "consolidation" as AdminTab,
-      title: "Konsolidasi Kuota",
-      sub: "Diskon Volume Skala",
-      icon: <Merge className="w-4 h-4 text-slate-500" />,
-      tag: "Optimasi",
+      id: "payments" as AdminTab,
+      title: "Keuangan & Kas",
+      sub: "Escrow & Petty Cash",
+      icon: <Wallet className="w-4 h-4 text-emerald-500" />,
+      tag: "Keuangan",
     },
     {
-      id: "assignment" as AdminTab,
-      title: "Penugasan Kru",
-      sub: "Assignment SDM & Aset",
-      icon: <Users className="w-4 h-4 text-slate-500" />,
-      tag: "Optimasi",
+      id: "cms-packages" as AdminTab,
+      title: "Katalog Wisata",
+      sub: "Paket Publik Ritel",
+      icon: <Briefcase className="w-4 h-4 text-amber-500" />,
+      tag: "CMS",
     },
   ];
 
@@ -184,7 +181,7 @@ export function ModuleOverview({
                   </span>
                   <button
                     type="button"
-                    onClick={() => onSelectTab("assignment")}
+                    onClick={() => onSelectTab("leads")}
                     className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
                   >
                     <span>Kelola Dokumen</span>
@@ -297,15 +294,15 @@ export function ModuleOverview({
         <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)] mb-4">
           <div>
             <h3 className="text-sm font-semibold text-[var(--text-primary)] tracking-tight">
-              Akses Cepat Modul Optimasi Riset Operasi
+              Akses Cepat Modul Operasional & Optimasi LP
             </h3>
             <p className="text-xs text-[var(--text-muted)] mt-0.5">
-              Jalankan kalkulasi optimasi matematis instan untuk tiap lini operasional pariwisata
+              Buka langsung modul operasional utama berbasis data real NusaTrip
             </p>
           </div>
           <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-indigo-600 dark:text-indigo-400 font-semibold bg-indigo-50 dark:bg-indigo-950/50 px-2.5 py-1 rounded-lg">
             <Cpu className="w-3.5 h-3.5" />
-            <span>5 Solver Siap</span>
+            <span>5 Modul Aktif</span>
           </span>
         </div>
 

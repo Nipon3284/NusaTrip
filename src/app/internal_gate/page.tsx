@@ -7,13 +7,7 @@ import { ModuleCmsPackages } from "@/components/admin/module-cms-packages";
 import { ModuleLeads } from "@/components/admin/module-leads";
 import { ModuleOverview } from "@/components/admin/module-overview";
 import { ModuleLpOptimizer } from "@/components/admin/module-lp-optimizer";
-import { ModuleSupplyChain } from "@/components/admin/module-supply-chain";
-import { ModuleConsolidation } from "@/components/admin/module-consolidation";
-import { ModulePortfolio } from "@/components/admin/module-portfolio";
-import { ModuleAssignment } from "@/components/admin/module-assignment";
-import { ModuleItineraryCatering } from "@/components/admin/module-itinerary-catering";
 import { ModulePayments } from "@/components/admin/module-payments";
-import { ModuleLogs } from "@/components/admin/module-logs";
 import { saveCustomerLeads } from "@/lib/data/tour-store";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/ui/logo";
@@ -23,7 +17,6 @@ import {
   UserCheck,
   LogOut,
 } from "lucide-react";
-import type { OptimizationLog } from "@/lib/optimizer/types";
 
 // Dynamic import untuk module peta GIS (Google Maps Platform) agar tidak memberatkan chunk awal & bebas SSR error
 const ModuleMitraMapping = dynamic(
@@ -49,7 +42,6 @@ export default function InternalGatePage() {
 
   const [currentTab, setCurrentTab] = useState<AdminTab>("overview");
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  const [logs, setLogs] = useState<OptimizationLog[]>([]);
 
   useEffect(() => {
     fetch("/api/auth")
@@ -133,10 +125,6 @@ export default function InternalGatePage() {
     setIsAuthenticated(false);
   };
 
-  const handleAddLog = (log: OptimizationLog) => {
-    setLogs((prev) => [log, ...prev]);
-  };
-
   const tabLabels: Record<AdminTab, string> = {
     overview: "Analitik & Ringkasan Eksekutif",
     "mitra-mapping": "Manajemen Zona Wilayah & Peta Mitra (GIS)",
@@ -144,12 +132,6 @@ export default function InternalGatePage() {
     leads: "Inbox Permintaan Kustom & Negosiasi",
     payments: "Manajemen Escrow & Kas Lapangan",
     "cms-packages": "Kelola Paket Wisata (Landing Page CMS)",
-    "supply-chain": "Rantai Pasok & Minimasi Biaya Vendor (Simplex)",
-    consolidation: "Konsolidasi Event Wisata & Kapasitas Bus",
-    portfolio: "Seleksi Portofolio Paket Wisata (Knapsack)",
-    assignment: "Penugasan Kru & Tour Leader (Hungarian Method)",
-    "itinerary-catering": "Rute Wisata & Katering Harian",
-    logs: "Audit Log & Jejak Riwayat Solver",
   };
 
   if (isCheckingAuth) {
@@ -278,12 +260,6 @@ export default function InternalGatePage() {
           {currentTab === "leads" && <ModuleLeads onSelectTab={setCurrentTab} />}
           {currentTab === "payments" && <ModulePayments />}
           {currentTab === "cms-packages" && <ModuleCmsPackages />}
-          {currentTab === "supply-chain" && <ModuleSupplyChain onLogAdd={handleAddLog} />}
-          {currentTab === "consolidation" && <ModuleConsolidation onLogAdd={handleAddLog} />}
-          {currentTab === "portfolio" && <ModulePortfolio onLogAdd={handleAddLog} />}
-          {currentTab === "assignment" && <ModuleAssignment onLogAdd={handleAddLog} />}
-          {currentTab === "itinerary-catering" && <ModuleItineraryCatering onLogAdd={handleAddLog} />}
-          {currentTab === "logs" && <ModuleLogs logs={logs} />}
         </main>
       </div>
     </div>

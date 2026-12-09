@@ -5,20 +5,12 @@ import {
   Briefcase,
   Inbox,
   LayoutDashboard,
-  Layers,
   MapPin,
   Cpu,
-  Merge,
-  PieChart,
-  Users,
-  Compass,
   CreditCard,
-  History,
   ChevronLeft,
   ChevronRight,
   ShieldCheck,
-  AlertTriangle,
-  ChevronDown,
 } from "lucide-react";
 import { useCustomerLeads } from "@/lib/data/tour-store";
 import { Logo } from "@/components/ui/logo";
@@ -29,13 +21,7 @@ export type AdminTab =
   | "lp-optimizer"
   | "leads"
   | "payments"
-  | "cms-packages"
-  | "supply-chain"
-  | "consolidation"
-  | "portfolio"
-  | "assignment"
-  | "itinerary-catering"
-  | "logs";
+  | "cms-packages";
 
 interface AdminSidebarProps {
   currentTab: AdminTab;
@@ -51,7 +37,6 @@ export function AdminSidebar({
   onToggleCollapse,
 }: AdminSidebarProps) {
   const [collapsedInternal, setCollapsedInternal] = useState(false);
-  const [showOptimizationModules, setShowOptimizationModules] = useState(false);
   const collapsed = isCollapsed !== undefined && onToggleCollapse ? isCollapsed : collapsedInternal;
   const toggleCollapse = onToggleCollapse || (() => setCollapsedInternal((prev) => !prev));
   
@@ -100,44 +85,6 @@ export function AdminSidebar({
       id: "cms-packages",
       label: "Katalog Wisata Publik",
       icon: <Briefcase className="w-[18px] h-[18px] shrink-0 text-amber-500" />,
-    },
-  ];
-
-  // Secondary Solvers (Audited - Kept as secondary tools without cluttering)
-  const optimizationNavItems: {
-    id: AdminTab;
-    label: string;
-    icon: React.ReactNode;
-  }[] = [
-    {
-      id: "supply-chain",
-      label: "Rantai Pasok (ILP)",
-      icon: <Layers className="w-4 h-4 shrink-0 text-indigo-400" />,
-    },
-    {
-      id: "consolidation",
-      label: "Konsolidasi Kuota",
-      icon: <Merge className="w-4 h-4 shrink-0 text-cyan-400" />,
-    },
-    {
-      id: "portfolio",
-      label: "Portofolio Knapsack",
-      icon: <PieChart className="w-4 h-4 shrink-0 text-purple-400" />,
-    },
-    {
-      id: "assignment",
-      label: "Penugasan Kru & SPK",
-      icon: <Users className="w-4 h-4 shrink-0 text-emerald-400" />,
-    },
-    {
-      id: "itinerary-catering",
-      label: "Rundown & Katering",
-      icon: <Compass className="w-4 h-4 shrink-0 text-amber-400" />,
-    },
-    {
-      id: "logs",
-      label: "Log Solver Audit",
-      icon: <History className="w-4 h-4 shrink-0 text-slate-400" />,
     },
   ];
 
@@ -207,45 +154,6 @@ export function AdminSidebar({
               })}
             </nav>
           </div>
-
-          {/* Expandable Secondary Solvers */}
-          {!collapsed && (
-            <div className="pt-2 border-t border-[var(--border-subtle)]">
-              <button
-                type="button"
-                onClick={() => setShowOptimizationModules(!showOptimizationModules)}
-                className="w-full flex items-center justify-between px-3 py-1.5 text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider hover:text-[var(--text-primary)] transition-colors"
-              >
-                <span>Modul Optimasi Solver Riset Operasi</span>
-                <ChevronDown
-                  className={`w-3.5 h-3.5 transition-transform ${showOptimizationModules ? "rotate-180" : ""}`}
-                />
-              </button>
-
-              {showOptimizationModules && (
-                <nav className="space-y-0.5 mt-1 animate-in fade-in duration-150">
-                  {optimizationNavItems.map((item) => {
-                    const isActive = currentTab === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => onSelectTab(item.id)}
-                        className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
-                          isActive
-                            ? "bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold"
-                            : "text-[var(--text-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)]"
-                        }`}
-                      >
-                        {item.icon}
-                        <span className="truncate">{item.label}</span>
-                      </button>
-                    );
-                  })}
-                </nav>
-              )}
-            </div>
-          )}
         </div>
       </div>
 

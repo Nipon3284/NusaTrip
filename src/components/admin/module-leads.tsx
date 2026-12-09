@@ -488,7 +488,7 @@ export function ModuleLeads({ onSelectTab }: { onSelectTab: (tab: AdminTab) => v
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => onSelectTab("supply-chain")}
+                    onClick={() => onSelectTab("lp-optimizer")}
                     className="text-xs w-full justify-center gap-1 text-[var(--text-secondary)]"
                   >
                     <Cpu className="w-3 h-3 text-indigo-500" />
