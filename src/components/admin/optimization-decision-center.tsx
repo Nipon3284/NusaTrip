@@ -139,8 +139,8 @@ export function OptimizationDecisionCenter({
       ? [
           {
             id: "rec-ready",
-            title: "Engine Riset Operasi Siaga",
-            desc: "5 Solver matematis (Simplex, Hungarian, Knapsack, Clustering, Dynamic Pricing) telah terhubung ke database mitra dan siaga memproses pesanan real klien.",
+            title: "Engine Optimasi LP & Operasional Siaga",
+            desc: "Modul optimasi Linear Programming dan manajemen mitra telah terhubung ke database untuk memproses pesanan real klien.",
             impact: "Feasibility 100%",
             targetTab: "leads" as AdminTab,
             actionText: "Buka Pesanan CRM",
@@ -351,15 +351,15 @@ export function OptimizationDecisionCenter({
             <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)] mb-4">
               <div>
                 <h3 className="text-sm font-semibold text-[var(--text-primary)] tracking-tight">
-                  Status Pipeline 5 Solver DSS
+                  Status Modul Operasional & DSS
                 </h3>
                 <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                  Konvergensi algoritma optimasi & batasan matematis
+                  Kesiapan modul operasional real dan optimasi paket LP
                 </p>
               </div>
               <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full">
                 <CheckCircle2 className="w-3 h-3" />
-                Semua Konvergen
+                Semua Aktif
               </span>
             </div>
 

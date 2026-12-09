@@ -21,9 +21,17 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CustomSelect } from "@/components/ui/select";
-import { formatRupiah } from "@/lib/optimizer/seed-data";
 import { useLeads, addLeadFieldExpense } from "@/lib/data/tour-store";
 import type { FieldExpenseItem } from "@/lib/data/tour-data";
+
+function formatRupiah(n: number): string {
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(n);
+}
 
 interface PaymentTransaction {
   id: string;
