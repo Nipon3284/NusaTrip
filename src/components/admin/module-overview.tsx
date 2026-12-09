@@ -26,14 +26,55 @@ export function ModuleOverview({
   onSelectTab: (tab: AdminTab) => void;
 }) {
   const leads = useLeads();
-  const [selectedH7Order, setSelectedH7Order] = useState<string | null>(null);
 
-  // Find leads in H-7 window or flagged with h7Alert
+  const isWithinH7Window = (departureDate?: string) => {
+    if (!departureDate) return false;
+    const dep = new Date(departureDate);
+    if (Number.isNaN(dep.getTime())) return false;
+    const diffDays = Math.ceil((dep.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+    return diffDays <= 7;
+  };
+
+  // Pesanan aktif yang masuk jendela H-7, sudah final_h7/proses_dss, atau ditandai h7Alert
   const h7Leads = leads.filter(
-    (l) => l.h7Alert || l.status === "final_h7" || (l.departureDate && l.departureDate <= "2026-11-27")
+    (l) =>
+      l.status !== "selesai" &&
+      (l.h7Alert ||
+        l.status === "final_h7" ||
+        l.status === "proses_dss" ||
+        isWithinH7Window(l.departureDate))
   );
 
-  const urgentH7Count = h7Leads.filter((l) => l.status !== "final_h7" && l.status !== "selesai").length;
+  const urgentH7Count = h7Leads.filter((l) => l.status !== "final_h7").length;
+
+  // Agregasi KPI riil dari data pesanan
+  const totalContractValue = leads.reduce(
+    (sum, l) => sum + (l.customerBid || l.budget || 0),
+    0
+  );
+  const totalPaxCount = leads.reduce((sum, l) => sum + (l.pax || 0), 0);
+  const lpLockedLeads = leads.filter((l) => Boolean(l.allocatedVendors));
+  const crewAssignedCount = leads.filter((l) => Boolean(l.assignedCrew)).length;
+  const totalLpMargin = lpLockedLeads.reduce((sum, l) => {
+    const rev = l.customerBid || l.budget || 0;
+    const cost = l.bottomLineCost || 0;
+    const expenses = (l.fieldExpenses || []).reduce((acc, e) => acc + e.amount, 0);
+    return sum + (rev - cost - expenses);
+  }, 0);
+  const lpCoveragePercent =
+    leads.length > 0 ? Math.round((lpLockedLeads.length / leads.length) * 100) : 0;
+
+  const formatShortStatus = (status: string) => {
+    const map: Record<string, string> = {
+      baru: "Baru Masuk",
+      negosiasi: "Negosiasi",
+      menunggu_dp: "Menunggu DP",
+      proses_dss: "Proses DSS",
+      final_h7: "Final H-7",
+      selesai: "Selesai",
+    };
+    return map[status] || status.toUpperCase();
+  };
 
   const solverShortcuts = [
     {
@@ -156,34 +197,56 @@ export function ModuleOverview({
                 <div className="grid grid-cols-3 gap-1.5 py-2 border-y border-[var(--border-subtle)] text-[10px]">
                   <div className="flex flex-col items-center text-center p-1 rounded bg-[var(--surface-page)]">
                     <span className="text-[var(--text-subtle)]">Mitra</span>
-                    <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                      {item.allocatedVendors ? "Terkunci" : "Draft"}
+                    <span
+                      className={`font-bold ${
+                        item.allocatedVendors
+                          ? "text-emerald-600 dark:text-emerald-400"
+                          : "text-amber-600 dark:text-amber-400"
+                      }`}
+                    >
+                      {item.allocatedVendors ? "Terkunci" : "Belum LP"}
                     </span>
                   </div>
                   <div className="flex flex-col items-center text-center p-1 rounded bg-[var(--surface-page)]">
                     <span className="text-[var(--text-subtle)]">SPK Kru</span>
-                    <span className="font-bold text-indigo-600 dark:text-indigo-400">
+                    <span
+                      className={`font-bold ${
+                        item.assignedCrew
+                          ? "text-indigo-600 dark:text-indigo-400"
+                          : "text-[var(--text-muted)]"
+                      }`}
+                    >
                       {item.assignedCrew ? "4 Kru Siap" : "Belum"}
                     </span>
                   </div>
                   <div className="flex flex-col items-center text-center p-1 rounded bg-[var(--surface-page)]">
                     <span className="text-[var(--text-subtle)]">Kas H-2</span>
-                    <span className="font-bold text-amber-600 dark:text-amber-400">
-                      {item.pettyCashInitial ? "Disalurkan" : "Pending"}
+                    <span
+                      className={`font-bold ${
+                        item.status === "final_h7" ||
+                        (item.fieldExpenses && item.fieldExpenses.length > 0)
+                          ? "text-emerald-600 dark:text-emerald-400"
+                          : "text-[var(--text-muted)]"
+                      }`}
+                    >
+                      {item.status === "final_h7" ||
+                      (item.fieldExpenses && item.fieldExpenses.length > 0)
+                        ? "Disalurkan"
+                        : "Belum"}
                     </span>
                   </div>
                 </div>
 
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] text-[var(--text-subtle)]">
-                    Status: <strong className="text-[var(--text-secondary)]">{item.status.toUpperCase()}</strong>
+                    Status: <strong className="text-[var(--text-secondary)]">{formatShortStatus(item.status)}</strong>
                   </span>
                   <button
                     type="button"
                     onClick={() => onSelectTab("leads")}
                     className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
                   >
-                    <span>Kelola Dokumen</span>
+                    <span>Kelola di CRM</span>
                     <ArrowRight className="w-3 h-3" />
                   </button>
                 </div>
@@ -203,35 +266,24 @@ export function ModuleOverview({
         )}
       </div>
 
-      {/* 4-Up High-Impact DSS Operational KPIs (Dihitung Real-Time dari Pesanan Riil) */}
+      {/* 4-Up Operational KPIs (100% dihitung dari data pesanan riil) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
         <StatCard
-          label="Total Efisiensi Biaya (LP)"
-          value={
-            leads.length > 0
-              ? "Rp " +
-                Math.round(
-                  leads.reduce((sum, l) => {
-                    const budget = l.budget || (l.bottomLineCost ? Math.round(l.bottomLineCost * 1.25) : 0);
-                    const cost = l.bottomLineCost || 0;
-                    return sum + Math.max(0, budget - cost);
-                  }, 0)
-                ).toLocaleString("id-ID")
-              : "Rp 0"
-          }
+          label="Total Nilai Kontrak Klien"
+          value={`Rp ${totalContractValue.toLocaleString("id-ID")}`}
           delta={{
             value:
               leads.length > 0
-                ? `${leads.filter((l) => Boolean(l.allocatedVendors)).length} Paket LP Terkunci`
-                : "Siaga",
+                ? `${leads.filter((l) => l.status === "menunggu_dp" || l.isDealApproved).length} Pesanan Deal/DP`
+                : "0 Pesanan",
             trend: "up",
           }}
-          tooltip="Total penghematan anggaran belanja vendor pariwisata yang berhasil dicapai melalui optimasi matematis."
+          tooltip="Akumulasi total nilai tawaran/kontrak dari seluruh pesanan pelanggan yang masuk."
         />
 
         <StatCard
           label="Kapasitas Terkonsolidasi"
-          value={`${leads.reduce((sum, l) => sum + (l.pax || 0), 0)} Pax`}
+          value={`${totalPaxCount} Pax`}
           delta={{
             value: leads.length > 0 ? `${leads.length} Event Terdaftar` : "0 Event Riil",
             trend: "up",
@@ -240,48 +292,30 @@ export function ModuleOverview({
         />
 
         <StatCard
-          label="Proyeksi Margin Operasional"
+          label="Margin Bersih (Pesanan LP)"
           value={
-            leads.length > 0
-              ? "Rp " +
-                Math.max(
-                  0,
-                  leads.reduce((sum, l) => sum + (l.customerBid || l.budget || 0), 0) -
-                    leads.reduce((sum, l) => sum + (l.bottomLineCost || 0), 0)
-                ).toLocaleString("id-ID")
+            lpLockedLeads.length > 0
+              ? `${totalLpMargin < 0 ? "-" : ""}Rp ${Math.abs(totalLpMargin).toLocaleString("id-ID")}`
               : "Rp 0"
           }
           delta={{
-            value: leads.length > 0 ? "Margin Riil Terhitung" : "Pagu Aman",
-            trend: "up",
+            value:
+              lpLockedLeads.length > 0
+                ? `${lpLockedLeads.length} Pesanan Teroptimasi LP`
+                : "Belum Ada LP Terkunci",
+            trend: totalLpMargin < 0 ? "down" : "up",
           }}
-          tooltip="Estimasi margin keuntungan bersih dari pesanan rombongan aktif."
+          tooltip="Total selisih nilai kontrak dikurangi modal vendor LP dan pengeluaran insidental hanya pada pesanan yang sudah dikunci LP."
         />
 
         <StatCard
-          label="Utilisasi Kru & Pemandu"
-          value={
-            leads.length > 0
-              ? `${Math.min(
-                  100,
-                  Math.round(
-                    (leads.filter(
-                      (l) => l.isDealApproved || l.status === "final_h7" || l.status === "selesai"
-                    ).length /
-                      leads.length) *
-                      100
-                  )
-                )}%`
-              : "0%"
-          }
+          label="Kesiapan LP & Kru"
+          value={`${lpCoveragePercent}%`}
           delta={{
-            value: `${
-              leads.filter((l) => l.isDealApproved || l.status === "final_h7" || l.status === "selesai")
-                .length
-            } Pesanan Deal`,
+            value: `${lpLockedLeads.length}/${leads.length} LP • ${crewAssignedCount} Kru Siap`,
             trend: "up",
           }}
-          tooltip="Persentase alokasi kru, pemandu wisata, dan armada yang telah terikat SPK aktif."
+          tooltip="Persentase pesanan yang sudah memiliki alokasi vendor dari Rekomendasi Paket LP dan penugasan 4 kru lapangan."
         />
       </div>
 

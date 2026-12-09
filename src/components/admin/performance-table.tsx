@@ -15,53 +15,62 @@ export interface EventPerformanceItem {
   totalPax: number;
   contractRevenue: number;
   vendorCostLP: number;
+  hasLpCost: boolean;
   fieldExpenses: number;
   netProfit: number;
   optimizationScheme: string;
-  optimizationScore: number;
   statusText: string;
 }
 
 function formatRupiah(num: number): string {
-  return "Rp " + num.toLocaleString("id-ID");
+  const prefix = num < 0 ? "-" : "";
+  return prefix + "Rp " + Math.abs(num).toLocaleString("id-ID");
 }
+
+const STATUS_LABEL_MAP: Record<string, string> = {
+  baru: "Baru Masuk",
+  negosiasi: "Negosiasi",
+  menunggu_dp: "Menunggu DP",
+  proses_dss: "Proses DSS",
+  final_h7: "Final H-7",
+  selesai: "Selesai",
+};
 
 export function PerformanceTable() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const leads = useLeads();
 
-  // Map dynamic leads that have approved deals or final status into performance items
-  const dynamicLeadEvents: EventPerformanceItem[] = leads
-    .filter((l) => l.isDealApproved || l.status === "final_h7" || l.status === "proses_dss" || l.status === "selesai")
-    .map((l) => {
-      const revenue = l.customerBid || l.budget || 50000000;
-      const vendorCost = l.bottomLineCost || Math.round(revenue * 0.75);
-      const incidentalTotal = (l.fieldExpenses || []).reduce((acc, curr) => acc + curr.amount, 0);
-      const net = revenue - vendorCost - incidentalTotal;
+  // Map seluruh pesanan riil dari database tanpa angka estimasi palsu
+  const dynamicLeadEvents: EventPerformanceItem[] = leads.map((l) => {
+    const revenue = l.customerBid || l.budget || 0;
+    const hasLpCost = Boolean(l.allocatedVendors) || (typeof l.bottomLineCost === "number" && l.bottomLineCost > 0);
+    const vendorCost = l.bottomLineCost || 0;
+    const incidentalTotal = (l.fieldExpenses || []).reduce((acc, curr) => acc + curr.amount, 0);
+    const net = revenue - vendorCost - incidentalTotal;
 
-      let badge: BadgeVariant = "indigo";
-      if (l.category.toLowerCase().includes("gathering")) badge = "indigo";
-      else if (l.category.toLowerCase().includes("study")) badge = "purple";
-      else if (l.category.toLowerCase().includes("family")) badge = "emerald";
+    let badge: BadgeVariant = "indigo";
+    if (l.category.toLowerCase().includes("gathering")) badge = "indigo";
+    else if (l.category.toLowerCase().includes("study")) badge = "purple";
+    else if (l.category.toLowerCase().includes("family")) badge = "emerald";
 
-      return {
-        id: l.id,
-        name: l.destination + " - " + l.category,
-        client: l.institution ? `${l.name} (${l.institution})` : l.name,
-        category: l.category.split(" ")[0] || "Umum",
-        categoryBadge: badge,
-        eventDate: l.departureDate || "Segera",
-        totalPax: l.pax,
-        contractRevenue: revenue,
-        vendorCostLP: vendorCost,
-        fieldExpenses: incidentalTotal,
-        netProfit: net,
-        optimizationScheme: l.allocatedVendors ? "LP Terkunci" : "Proses Operasional",
-        optimizationScore: l.status === "final_h7" ? 97 : 89,
-        statusText: l.status === "final_h7" ? "H-7 Aktif" : l.status.toUpperCase(),
-      };
-    });
+    return {
+      id: l.id,
+      name: `${l.destination} - ${l.category}`,
+      client: l.institution ? `${l.name} (${l.institution})` : l.name,
+      category: l.category.split(" ")[0] || "Umum",
+      categoryBadge: badge,
+      eventDate: l.departureDate || l.createdAt || "Menunggu Jadwal",
+      totalPax: l.pax || 0,
+      contractRevenue: revenue,
+      vendorCostLP: vendorCost,
+      hasLpCost,
+      fieldExpenses: incidentalTotal,
+      netProfit: net,
+      optimizationScheme: l.allocatedVendors ? "LP Terkunci" : "Belum LP",
+      statusText: STATUS_LABEL_MAP[l.status] || l.status.toUpperCase(),
+    };
+  });
 
   const allItems = dynamicLeadEvents;
 
@@ -90,7 +99,7 @@ export function PerformanceTable() {
             </span>
           </div>
           <p className="text-xs text-[var(--text-muted)] mt-0.5">
-            Laporan finansial menyeluruh: Nilai Kontrak, Biaya Modal LP, Nota Insidental WhatsApp, dan Margin Bersih Aktual
+            Laporan finansial seluruh pesanan riil: Nilai Kontrak, Modal Z-Min/LP, Nota Insidental, dan Margin Bersih Aktual
           </p>
         </div>
 
@@ -111,7 +120,7 @@ export function PerformanceTable() {
           <button
             type="button"
             onClick={() => {
-              const categories = ["All", "Corporate", "Study", "Bahari", "Budaya", "Adventure"];
+              const categories = ["All", "Company", "Study", "Family", "Outbound", "Private", "Katalog"];
               const nextIndex =
                 (categories.indexOf(selectedCategory) + 1) % categories.length;
               setSelectedCategory(categories[nextIndex]);
@@ -132,10 +141,10 @@ export function PerformanceTable() {
               <th className="py-3.5 px-3">Nama Event & Pemesan</th>
               <th className="py-3.5 px-3">Jadwal & Pax</th>
               <th className="py-3.5 px-3 text-right">Nilai Kontrak (Revenue)</th>
-              <th className="py-3.5 px-3 text-right">Biaya Modal Vendor (LP)</th>
-              <th className="py-3.5 px-3 text-right">Pengeluaran Insidental (Nota WA)</th>
-              <th className="py-3.5 px-3 text-right font-bold text-emerald-700 dark:text-emerald-300">Margin Bersih Aktual</th>
-              <th className="py-3.5 px-3 text-center">Status / Skor Feasibility</th>
+              <th className="py-3.5 px-3 text-right">Batas Modal (Z-Min / LP)</th>
+              <th className="py-3.5 px-3 text-right">Pengeluaran Insidental</th>
+              <th className="py-3.5 px-3 text-right font-bold text-emerald-700 dark:text-emerald-300">Selisih Margin</th>
+              <th className="py-3.5 px-3 text-center">Alokasi LP &amp; Status</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--border-subtle)] text-xs">
@@ -177,7 +186,7 @@ export function PerformanceTable() {
                       {formatRupiah(item.contractRevenue)}
                     </td>
                     <td className="py-3.5 px-3 text-right font-medium text-[var(--text-secondary)]">
-                      {formatRupiah(item.vendorCostLP)}
+                      {item.hasLpCost ? formatRupiah(item.vendorCostLP) : "Belum dihitung"}
                     </td>
                     <td className="py-3.5 px-3 text-right">
                       {item.fieldExpenses > 0 ? (
@@ -191,10 +200,16 @@ export function PerformanceTable() {
                     </td>
                     <td className="py-3.5 px-3 text-right">
                       <div className="flex flex-col items-end">
-                        <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                        <span
+                          className={`font-bold ${
+                            item.netProfit >= 0
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : "text-rose-600 dark:text-rose-400"
+                          }`}
+                        >
                           {formatRupiah(item.netProfit)}
                         </span>
-                        <span className="text-[10px] text-emerald-700/80 dark:text-emerald-300/80 font-medium">
+                        <span className="text-[10px] text-[var(--text-muted)] font-medium">
                           ({marginPercent}% Margin)
                         </span>
                       </div>
@@ -203,13 +218,17 @@ export function PerformanceTable() {
                       <div className="flex items-center justify-center gap-1.5">
                         <span
                           className={`inline-flex items-center gap-1 font-bold text-[11px] px-2 py-0.5 rounded-full ${
-                            item.optimizationScore >= 90
+                            item.optimizationScheme === "LP Terkunci"
                               ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300"
-                              : "bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300"
+                              : "bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300"
                           }`}
                         >
-                          <CheckCircle2 className="w-3 h-3" />
-                          {item.optimizationScore}%
+                          {item.optimizationScheme === "LP Terkunci" ? (
+                            <CheckCircle2 className="w-3 h-3" />
+                          ) : (
+                            <AlertTriangle className="w-3 h-3" />
+                          )}
+                          {item.optimizationScheme}
                         </span>
                         <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--surface-subtle)] text-[var(--text-muted)] border border-[var(--border-subtle)]">
                           {item.statusText}

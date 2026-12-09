@@ -42,7 +42,15 @@ export function AdminSidebar({
   
   const leads = useCustomerLeads();
   const unhandledLeadsCount = leads.filter((l) => l.status === "baru").length;
-  const h7AlertCount = leads.filter((l) => l.h7Alert || l.status === "final_h7").length;
+  const h7AlertCount = leads.filter((l) => {
+    if (l.status === "selesai") return false;
+    if (l.h7Alert || l.status === "final_h7" || l.status === "proses_dss") return true;
+    if (!l.departureDate) return false;
+    const dep = new Date(l.departureDate);
+    if (Number.isNaN(dep.getTime())) return false;
+    const diffDays = Math.ceil((dep.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+    return diffDays <= 7;
+  }).length;
 
   // Primary Navigation Group: Matches User Mockup & Real Business Workflow
   const mainNavItems: {
