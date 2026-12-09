@@ -4,34 +4,29 @@ import React, { useState, useMemo, useEffect } from "react";
 import {
   Play,
   CheckCircle2,
-  TrendingDown,
   TrendingUp,
-  Layers,
   Hotel,
   Utensils,
   Bus,
   Compass,
-  DollarSign,
   ShieldCheck,
   ArrowRight,
   BookmarkCheck,
   Check,
-  AlertCircle,
-  HelpCircle,
   Users,
   Clock,
   MapPin,
-  Building2,
   MessageSquare,
-  RotateCcw,
   AlertTriangle,
-  FileText,
   SlidersHorizontal,
   UserCheck,
+  Lock,
+  Search,
+  X,
+  Inbox,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { CustomSelect } from "@/components/ui/select";
 import {
   usePartners,
   addTourPackage,
@@ -46,6 +41,75 @@ function formatRupiah(num: number): string {
   return "Rp " + num.toLocaleString("id-ID");
 }
 
+function getLeadStatusMeta(status: CustomerLeadItem["status"]): {
+  label: string;
+  variant: "danger" | "warning" | "brand" | "success" | "neutral";
+} {
+  switch (status) {
+    case "baru":
+      return { label: "Baru", variant: "danger" };
+    case "negosiasi":
+      return { label: "Negosiasi", variant: "warning" };
+    case "menunggu_dp":
+      return { label: "Menunggu DP", variant: "warning" };
+    case "proses_dss":
+      return { label: "Proses DSS", variant: "brand" };
+    case "final_h7":
+      return { label: "Final H-7", variant: "success" };
+    case "selesai":
+      return { label: "Selesai", variant: "neutral" };
+    default:
+      return { label: status, variant: "neutral" };
+  }
+}
+
+function resolveHotelStar(hotel?: string): "Bintang 2" | "Bintang 3" | "Bintang 4" {
+  const hotelStr = (hotel || "").toLowerCase();
+  if (hotelStr.includes("4") || hotelStr.includes("5")) return "Bintang 4";
+  if (hotelStr.includes("2")) return "Bintang 2";
+  return "Bintang 3";
+}
+
+function resolveZoneForLead(
+  lead: CustomerLeadItem | null,
+  zones: ReturnType<typeof useZones>
+): string {
+  const activeZones = zones.filter((z) => z.isActive);
+  if (activeZones.length === 0) return "Zona Borobudur & Magelang";
+  if (!lead) return activeZones[0].name;
+
+  const dest = (lead.destination || "").toLowerCase();
+  const cityMatches = activeZones.filter(
+    (z) =>
+      z.destinationCity.toLowerCase() === dest ||
+      z.name.toLowerCase().includes(dest)
+  );
+  const pool = cityMatches.length > 0 ? cityMatches : activeZones;
+
+  // Skor kecocokan titik wisata pilihan pelanggan terhadap anchor zona
+  const spotTokens = (lead.selectedSpots || [])
+    .join(" ")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((t) => t.length >= 4);
+
+  if (spotTokens.length > 0) {
+    let bestZone = pool[0];
+    let bestScore = -1;
+    for (const z of pool) {
+      const haystack = `${z.name} ${z.anchorName} ${z.description || ""}`.toLowerCase();
+      const score = spotTokens.reduce((acc, tok) => acc + (haystack.includes(tok) ? 1 : 0), 0);
+      if (score > bestScore) {
+        bestScore = score;
+        bestZone = z;
+      }
+    }
+    return bestZone.name;
+  }
+
+  return pool[0].name;
+}
+
 interface ModuleLpOptimizerProps {
   onSelectTab?: (tab: AdminTab) => void;
 }
@@ -55,60 +119,11 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
   const leads = useCustomerLeads();
   const zones = useZones();
 
-  const zoneOptions = useMemo(() => {
-    return zones
-      .filter((z) => z.isActive)
-      .map((z) => ({
-        value: z.name,
-        label: `${z.name} (${z.destinationCity})`,
-      }));
-  }, [zones]);
-
-  // Lead options for selector
-  const leadSelectOptions = useMemo(() => {
-    const opts = [
-      {
-        value: "manual",
-        label: "-- Perhitungan Kustom Mandiri / Tanpa Order Tertaut --",
-      },
-    ];
-
-    leads.forEach((l) => {
-      const org = l.institution ? ` (${l.institution})` : "";
-      const statusLabel =
-        l.status === "baru"
-          ? "Baru"
-          : l.status === "negosiasi"
-          ? "Nego"
-          : l.status === "menunggu_dp"
-          ? "Menunggu DP"
-          : l.status === "proses_dss"
-          ? "Proses DSS"
-          : l.status;
-      const bid =
-        l.customerBid || l.budget
-          ? ` • Rp ${(l.customerBid || l.budget || 0).toLocaleString("id-ID")}`
-          : "";
-      opts.push({
-        value: l.id,
-        label: `[${l.id}] ${l.name}${org} • ${l.pax} Pax, ${l.days}H (${l.destination}) • ${statusLabel}${bid}`,
-      });
-    });
-
-    return opts;
-  }, [leads]);
-
-  // Selected Lead State
-  const [selectedLeadId, setSelectedLeadId] = useState<string>("manual");
+  // Selected Lead & Queue Filter State
+  const [selectedLeadId, setSelectedLeadId] = useState<string>("");
   const [hasInitialized, setHasInitialized] = useState<boolean>(false);
-  const [isManualOverride, setIsManualOverride] = useState<boolean>(false);
-
-  // Input Parameters for Package Planning / Order Optimization
-  const [selectedZone, setSelectedZone] = useState<string>("Zona Borobudur & Magelang");
-  const [paxCount, setPaxCount] = useState<number>(115);
-  const [durationDays, setDurationDays] = useState<number>(3);
-  const [targetHotelStar, setTargetHotelStar] = useState<"Bintang 2" | "Bintang 3" | "Bintang 4">("Bintang 3");
-  const [targetRevenue, setTargetRevenue] = useState<number>(65000000); // Plafon harga jual / tawaran klien
+  const [leadSearchQuery, setLeadSearchQuery] = useState<string>("");
+  const [leadFilterMode, setLeadFilterMode] = useState<"semua" | "belum_lp" | "sudah_lp">("semua");
 
   const [isSolving, setIsSolving] = useState<boolean>(false);
   const [hasSolved, setHasSolved] = useState<boolean>(false);
@@ -120,75 +135,70 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
     modalZ: number;
   } | null>(null);
 
-  // Active Selected Lead
+  // Active Selected Lead (strictly read-only from incoming order data)
   const activeSelectedLead = useMemo(() => {
-    if (selectedLeadId === "manual") return null;
+    if (!selectedLeadId) return null;
     return leads.find((l) => l.id === selectedLeadId) || null;
   }, [leads, selectedLeadId]);
 
-  // Sync parameter function when a lead is chosen
-  const syncWithLead = (lead: CustomerLeadItem) => {
-    setPaxCount(lead.pax || 20);
-    setDurationDays(lead.days || 2);
+  // Derived immutable parameters from the selected incoming order
+  const selectedZone = useMemo(
+    () => resolveZoneForLead(activeSelectedLead, zones),
+    [activeSelectedLead, zones]
+  );
+  const paxCount = activeSelectedLead?.pax || 0;
+  const durationDays = activeSelectedLead?.days || 0;
+  const targetHotelStar = resolveHotelStar(activeSelectedLead?.hotel);
+  const targetRevenue =
+    activeSelectedLead?.customerBid || activeSelectedLead?.budget || 0;
 
-    const hotelStr = (lead.hotel || "").toLowerCase();
-    if (hotelStr.includes("4") || hotelStr.includes("5")) {
-      setTargetHotelStar("Bintang 4");
-    } else if (hotelStr.includes("2")) {
-      setTargetHotelStar("Bintang 2");
-    } else {
-      setTargetHotelStar("Bintang 3");
-    }
+  // Filtered lead queue for fast selection
+  const pendingLpCount = useMemo(
+    () => leads.filter((l) => !l.allocatedVendors).length,
+    [leads]
+  );
+  const doneLpCount = useMemo(
+    () => leads.filter((l) => Boolean(l.allocatedVendors)).length,
+    [leads]
+  );
 
-    const bidOrBudget = lead.customerBid || lead.budget || 50000000;
-    setTargetRevenue(bidOrBudget);
+  const filteredLeads = useMemo(() => {
+    const q = leadSearchQuery.trim().toLowerCase();
+    return leads.filter((lead) => {
+      if (leadFilterMode === "belum_lp" && lead.allocatedVendors) return false;
+      if (leadFilterMode === "sudah_lp" && !lead.allocatedVendors) return false;
+      if (!q) return true;
+      return (
+        lead.id.toLowerCase().includes(q) ||
+        lead.name.toLowerCase().includes(q) ||
+        (lead.institution || "").toLowerCase().includes(q) ||
+        lead.destination.toLowerCase().includes(q)
+      );
+    });
+  }, [leads, leadSearchQuery, leadFilterMode]);
 
-    // Match destination to zone
-    const dest = lead.destination || "";
-    const matchedZone = zones.find(
-      (z) =>
-        z.isActive &&
-        (z.destinationCity.toLowerCase() === dest.toLowerCase() ||
-          z.name.toLowerCase().includes(dest.toLowerCase()))
-    );
-    if (matchedZone) {
-      setSelectedZone(matchedZone.name);
-    }
-  };
-
-  // Initial load sync with first available lead or default lead
+  // Initial load sync with first available lead
   useEffect(() => {
     if (!hasInitialized) {
       if (leads.length > 0) {
-        const initialLead = leads.find((l) => l.id === selectedLeadId) || leads[0];
-        if (initialLead) {
-          setSelectedLeadId(initialLead.id);
-          syncWithLead(initialLead);
-        }
-      } else {
-        setSelectedLeadId("manual");
-        setIsManualOverride(true);
+        const preferred = leads.find((l) => !l.allocatedVendors) || leads[0];
+        setSelectedLeadId(preferred.id);
+        setHasInitialized(true);
       }
-      setHasInitialized(true);
+    } else if (selectedLeadId && !leads.some((l) => l.id === selectedLeadId)) {
+      setSelectedLeadId(leads[0]?.id || "");
+      setHasSolved(false);
+    } else if (!selectedLeadId && leads.length > 0) {
+      setSelectedLeadId(leads[0].id);
     }
   }, [leads, hasInitialized, selectedLeadId]);
 
   const handleSelectLead = (leadId: string) => {
+    if (leadId === selectedLeadId) return;
     setSelectedLeadId(leadId);
     setHasSolved(false);
     setAppliedLeadSuccess(null);
     setSaveSuccessMsg(null);
-
-    if (leadId === "manual") {
-      setIsManualOverride(true);
-      return;
-    }
-
-    setIsManualOverride(false);
-    const target = leads.find((l) => l.id === leadId);
-    if (target) {
-      syncWithLead(target);
-    }
   };
 
   // Active partners in selected zone
@@ -323,7 +333,7 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
         totalGuideCost
     );
     const totalSavings = Math.max(0, baselineCost - totalLpCost);
-    const savingsPercentage = ((totalSavings / baselineCost) * 100).toFixed(1);
+    const savingsPercentage = ((totalSavings / (baselineCost || 1)) * 100).toFixed(1);
 
     // Net Profit & Margin for NusaTrip
     const netProfit = targetRevenue - totalLpCost;
@@ -361,6 +371,7 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
   ]);
 
   const handleRunSolver = () => {
+    if (!activeSelectedLead || isSolving) return;
     setIsSolving(true);
     setSaveSuccessMsg(null);
     setAppliedLeadSuccess(null);
@@ -490,216 +501,303 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
           variant="gradient"
           size="md"
           isLoading={isSolving}
+          disabled={!activeSelectedLead || isSolving}
           onClick={handleRunSolver}
-          className="gap-2 text-xs font-semibold shadow-xs"
+          className="gap-2 text-xs font-semibold shadow-xs shrink-0"
         >
           <Play className="w-4 h-4 fill-current" />
           <span>Hitung Rekomendasi LP</span>
         </Button>
       </div>
 
-      {/* 2-Column Section: Left Input Constraints & Right Optimization Output */}
+      {/* 2-Column Section: Left Order Queue & Locked Specs (5 cols) + Right Optimization Output (7 cols) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column: Constraints Input Form (5 cols) */}
+        {/* Left Column: Selectable Incoming Order Queue & Read-Only Spec Summary */}
         <div className="lg:col-span-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5 shadow-md space-y-4">
-          <div className="pb-3 border-b border-[var(--border-subtle)] flex items-center justify-between">
-            <h3 className="text-sm font-extrabold text-[var(--text-primary)] flex items-center gap-1.5">
-              <SlidersHorizontal className="w-4 h-4 text-indigo-600" />
-              <span>Parameter Target Wisata</span>
-            </h3>
-            <span className="text-[10px] font-mono text-indigo-600 dark:text-indigo-400 font-semibold bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 rounded border border-indigo-200 dark:border-indigo-800">
-              Linear Constraints
+          <div className="pb-3 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-extrabold text-[var(--text-primary)] flex items-center gap-1.5">
+                <UserCheck className="w-4 h-4 text-indigo-600" />
+                <span>Pilih Pesanan Pelanggan</span>
+              </h3>
+              <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                Pilih pesanan masuk untuk dihitung; data pesanan terkunci agar tidak berubah.
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800 shrink-0">
+              <Lock className="w-3 h-3" />
+              <span>Read-Only</span>
             </span>
           </div>
 
-          {/* 1. SELECT CUSTOMER LEAD REQUEST */}
-          <div className="p-3.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/80 space-y-2">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-indigo-950 dark:text-indigo-200 flex items-center gap-1.5">
-                <UserCheck className="w-4 h-4 text-indigo-600" />
-                <span>Pilih Requestan Pelanggan (Data Masuk):</span>
-              </label>
-              {activeSelectedLead && isManualOverride && (
+          {/* Search & Filter Controls */}
+          <div className="space-y-2.5">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={leadSearchQuery}
+                onChange={(e) => setLeadSearchQuery(e.target.value)}
+                placeholder="Cari ID pesanan, nama, instansi, atau kota..."
+                aria-label="Cari pesanan pelanggan"
+                className="w-full h-9 pl-8 pr-8 rounded-xl border border-[var(--border-default)] bg-[var(--surface-page)] text-xs text-[var(--text-primary)] outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+              {leadSearchQuery && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setIsManualOverride(false);
-                    setHasSolved(false);
-                    syncWithLead(activeSelectedLead);
-                  }}
-                  className="text-[10px] text-indigo-600 dark:text-indigo-400 font-semibold hover:underline flex items-center gap-1"
+                  onClick={() => setLeadSearchQuery("")}
+                  aria-label="Hapus pencarian"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 >
-                  <RotateCcw className="w-3 h-3" />
-                  <span>Reset ke Request Asli</span>
+                  <X className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
 
-            <CustomSelect
-              id="lead-request-select"
-              value={selectedLeadId}
-              onChange={handleSelectLead}
-              options={leadSelectOptions}
-              buttonClassName="w-full text-xs font-semibold bg-white dark:bg-slate-900 border-indigo-200 dark:border-indigo-800"
-            />
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: "semua", label: `Semua (${leads.length})` },
+                  { id: "belum_lp", label: `Perlu LP (${pendingLpCount})` },
+                  { id: "sudah_lp", label: `Sudah LP (${doneLpCount})` },
+                ] as const
+              ).map((tab) => {
+                const active = leadFilterMode === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setLeadFilterMode(tab.id)}
+                    aria-pressed={active}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${
+                      active
+                        ? "bg-indigo-600 text-white border-indigo-600"
+                        : "bg-[var(--surface-page)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-indigo-300 hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-            {/* Display Active Customer Request Info Card */}
-            {activeSelectedLead && (
-              <div className="pt-2 text-xs space-y-2 border-t border-indigo-200/60 dark:border-indigo-800/60 mt-2">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <span className="font-extrabold text-[var(--text-primary)] block">
-                      {activeSelectedLead.name}
-                    </span>
-                    <span className="text-[11px] text-[var(--text-secondary)] font-medium block">
-                      {activeSelectedLead.institution || "Personal / Keluarga"} &bull; {activeSelectedLead.phone}
-                    </span>
-                  </div>
-                  <Badge variant="brand" className="text-[10px] shrink-0 font-bold">
-                    {activeSelectedLead.category}
-                  </Badge>
+          {/* Selectable Order Queue List */}
+          {leads.length === 0 ? (
+            <div className="p-6 rounded-xl border border-dashed border-[var(--border-default)] bg-[var(--surface-page)] text-center space-y-2">
+              <Inbox className="w-7 h-7 text-[var(--text-muted)] mx-auto" />
+              <p className="text-xs font-bold text-[var(--text-primary)]">
+                Belum Ada Pesanan Pelanggan Masuk
+              </p>
+              <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+                Pesanan yang diajukan melalui form Kustom Trip B2B atau Katalog Wisata akan otomatis muncul di daftar ini.
+              </p>
+            </div>
+          ) : filteredLeads.length === 0 ? (
+            <div className="p-5 rounded-xl border border-dashed border-[var(--border-default)] bg-[var(--surface-page)] text-center space-y-1">
+              <p className="text-xs font-semibold text-[var(--text-primary)]">
+                Tidak ada pesanan yang cocok
+              </p>
+              <p className="text-[11px] text-[var(--text-muted)]">
+                Coba ubah kata kunci pencarian atau pilih filter &ldquo;Semua&rdquo;.
+              </p>
+            </div>
+          ) : (
+            <div
+              role="listbox"
+              aria-label="Daftar pesanan masuk untuk optimasi LP"
+              className="space-y-2 max-h-64 overflow-y-auto pr-1"
+            >
+              {filteredLeads.map((lead) => {
+                const isSelected = lead.id === selectedLeadId;
+                const statusMeta = getLeadStatusMeta(lead.status);
+                const hasLpLocked = Boolean(lead.allocatedVendors);
+                const offerValue = lead.customerBid || lead.budget || 0;
+
+                return (
+                  <button
+                    key={lead.id}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    onClick={() => handleSelectLead(lead.id)}
+                    className={`w-full text-left p-3 rounded-xl border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                      isSelected
+                        ? "border-indigo-600 bg-indigo-50/75 dark:bg-indigo-950/45 ring-1 ring-indigo-500/30 shadow-xs"
+                        : "border-[var(--border-subtle)] bg-[var(--surface-page)] hover:border-indigo-300 hover:bg-indigo-50/30 dark:hover:bg-indigo-950/20"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                        <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-[var(--surface-card)] border border-[var(--border-subtle)] text-[var(--text-primary)]">
+                          {lead.id}
+                        </span>
+                        <Badge variant={statusMeta.variant} size="sm">
+                          {statusMeta.label}
+                        </Badge>
+                        <span
+                          className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${
+                            hasLpLocked
+                              ? "text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800"
+                              : "text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800"
+                          }`}
+                        >
+                          {hasLpLocked ? "LP Terkunci" : "Belum LP"}
+                        </span>
+                      </div>
+
+                      <div
+                        className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 border ${
+                          isSelected
+                            ? "bg-indigo-600 border-indigo-600 text-white"
+                            : "border-[var(--border-default)] bg-[var(--surface-card)]"
+                        }`}
+                      >
+                        {isSelected && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                      </div>
+                    </div>
+
+                    <div className="mt-2 flex items-baseline justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-[var(--text-primary)] truncate">
+                          {lead.name}
+                          {lead.institution ? (
+                            <span className="font-medium text-[var(--text-secondary)]">
+                              {" "}
+                              ({lead.institution})
+                            </span>
+                          ) : null}
+                        </p>
+                      </div>
+                      <span className="text-xs font-extrabold text-indigo-700 dark:text-indigo-300 shrink-0">
+                        {formatRupiah(offerValue)}
+                      </span>
+                    </div>
+
+                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--text-muted)]">
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="w-3 h-3 text-cyan-600 shrink-0" />
+                        {lead.destination}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Users className="w-3 h-3 text-indigo-500 shrink-0" />
+                        {lead.pax} Pax
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="w-3 h-3 text-amber-500 shrink-0" />
+                        {lead.days} Hari
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Hotel className="w-3 h-3 text-emerald-600 shrink-0" />
+                        {resolveHotelStar(lead.hotel)}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Read-Only Locked Specification Card for Selected Order */}
+          {activeSelectedLead && (
+            <div className="p-4 rounded-xl bg-[var(--surface-page)] border border-[var(--border-subtle)] space-y-3">
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border-subtle)]">
+                <div className="flex items-center gap-1.5">
+                  <SlidersHorizontal className="w-3.5 h-3.5 text-indigo-600" />
+                  <span className="text-xs font-extrabold text-[var(--text-primary)]">
+                    Detail Pesanan Terpilih
+                  </span>
+                </div>
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[var(--text-muted)]">
+                  <Lock className="w-3 h-3 text-emerald-600" />
+                  <span>Tidak dapat diubah</span>
+                </span>
+              </div>
+
+              <div className="flex items-start justify-between gap-2 text-xs">
+                <div className="min-w-0">
+                  <p className="font-bold text-[var(--text-primary)]">{activeSelectedLead.name}</p>
+                  <p className="text-[11px] text-[var(--text-secondary)]">
+                    {activeSelectedLead.institution || "Personal / Keluarga"} &bull; {activeSelectedLead.phone}
+                  </p>
+                </div>
+                <Badge variant="brand" size="sm" className="shrink-0">
+                  {activeSelectedLead.category}
+                </Badge>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div className="p-2.5 rounded-lg bg-[var(--surface-card)] border border-[var(--border-subtle)]">
+                  <span className="text-[10px] font-semibold text-[var(--text-muted)] uppercase block">
+                    Destinasi &amp; Zona LP
+                  </span>
+                  <span className="font-bold text-[var(--text-primary)] block mt-0.5 text-[11px]">
+                    {activeSelectedLead.destination}
+                  </span>
+                  <span className="text-[10px] text-cyan-700 dark:text-cyan-300 block truncate">
+                    {selectedZone}
+                  </span>
                 </div>
 
-                {/* Requested Spots */}
-                {activeSelectedLead.selectedSpots && activeSelectedLead.selectedSpots.length > 0 && (
-                  <div className="text-[11px]">
-                    <span className="text-[var(--text-muted)] block text-[10px] font-semibold mb-1">
-                      Destinasi yang Diminta Pelanggan:
+                <div className="p-2.5 rounded-lg bg-[var(--surface-card)] border border-[var(--border-subtle)]">
+                  <span className="text-[10px] font-semibold text-[var(--text-muted)] uppercase block">
+                    Peserta &amp; Durasi
+                  </span>
+                  <span className="font-bold text-[var(--text-primary)] block mt-0.5">
+                    {paxCount} Pax / {durationDays} Hari
+                  </span>
+                  <span className="text-[10px] text-[var(--text-muted)] block">
+                    Standar: {targetHotelStar}
+                  </span>
+                </div>
+
+                <div className="col-span-2 p-2.5 rounded-lg bg-[var(--surface-card)] border border-[var(--border-subtle)] flex items-center justify-between gap-2">
+                  <div>
+                    <span className="text-[10px] font-semibold text-[var(--text-muted)] uppercase block">
+                      Plafon Tawaran / Anggaran Klien
                     </span>
-                    <div className="flex flex-wrap gap-1">
-                      {activeSelectedLead.selectedSpots.map((spot, idx) => (
-                        <span
-                          key={idx}
-                          className="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-indigo-100 dark:border-indigo-900 text-indigo-700 dark:text-indigo-300 text-[10px] font-medium"
-                        >
-                          {spot}
-                        </span>
-                      ))}
-                    </div>
+                    <span className="text-[10px] text-[var(--text-muted)]">
+                      Setara {formatRupiah(Math.round(targetRevenue / (paxCount || 1)))} / pax
+                    </span>
                   </div>
-                )}
-
-                {/* Client Notes */}
-                {activeSelectedLead.notes && (
-                  <div className="p-2 rounded-lg bg-white/80 dark:bg-slate-900/80 border border-indigo-100 dark:border-indigo-900 text-[11px] text-[var(--text-secondary)] italic">
-                    Catatan: &ldquo;{activeSelectedLead.notes}&rdquo;
-                  </div>
-                )}
-
-                {/* Customer Budget Indicator */}
-                <div className="flex items-center justify-between text-[11px] pt-1">
-                  <span className="text-[var(--text-muted)]">Tawaran / Anggaran Klien:</span>
-                  <span className="font-extrabold text-indigo-700 dark:text-indigo-300">
-                    {formatRupiah(activeSelectedLead.customerBid || activeSelectedLead.budget || 0)}
+                  <span className="text-sm font-black text-indigo-700 dark:text-indigo-300">
+                    {formatRupiah(targetRevenue)}
                   </span>
                 </div>
               </div>
-            )}
-          </div>
 
-          {/* 2. ZONA DESTINASI & ANCHOR */}
-          <div>
-            <CustomSelect
-              id="lp-zone-select"
-              label="Zonasi Wilayah Destinasi"
-              value={selectedZone}
-              onChange={(val) => {
-                setSelectedZone(val);
-                setIsManualOverride(true);
-                setHasSolved(false);
-              }}
-              options={zoneOptions}
-            />
-          </div>
+              {activeSelectedLead.selectedSpots && activeSelectedLead.selectedSpots.length > 0 && (
+                <div className="text-[11px]">
+                  <span className="text-[var(--text-muted)] block text-[10px] font-semibold mb-1">
+                    Destinasi yang Diminta Pelanggan:
+                  </span>
+                  <div className="flex flex-wrap gap-1">
+                    {activeSelectedLead.selectedSpots.map((spot, idx) => (
+                      <span
+                        key={idx}
+                        className="px-2 py-0.5 rounded-md bg-[var(--surface-card)] border border-[var(--border-subtle)] text-indigo-700 dark:text-indigo-300 text-[10px] font-medium"
+                      >
+                        {spot}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
 
-          {/* 3. JUMLAH PESERTA & DURASI */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
-                Jumlah Peserta (Pax)
-              </label>
-              <input
-                type="number"
-                min={10}
-                value={paxCount}
-                onChange={(e) => {
-                  setPaxCount(Math.max(1, Number(e.target.value)));
-                  setIsManualOverride(true);
-                  setHasSolved(false);
-                }}
-                className="w-full h-9 px-3 rounded-xl border border-[var(--border-default)] bg-[var(--surface-card)] text-xs font-bold text-[var(--text-primary)] outline-none focus:ring-2 focus:ring-indigo-500"
-              />
+              {activeSelectedLead.notes && (
+                <div className="p-2.5 rounded-lg bg-[var(--surface-card)] border border-[var(--border-subtle)] text-[11px] text-[var(--text-secondary)]">
+                  Catatan Klien: &ldquo;{activeSelectedLead.notes}&rdquo;
+                </div>
+              )}
+
+              <div className="p-2.5 rounded-lg bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-800/60 text-[11px] text-[var(--text-secondary)] flex items-start gap-2">
+                <ShieldCheck className="w-3.5 h-3.5 text-indigo-600 shrink-0 mt-0.5" />
+                <span>
+                  Memindai <strong>{activePartnersInZone.length}</strong> mitra aktif di {selectedZone} sesuai parameter asli pesanan.
+                </span>
+              </div>
             </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
-                Durasi (Hari)
-              </label>
-              <input
-                type="number"
-                min={1}
-                max={5}
-                value={durationDays}
-                onChange={(e) => {
-                  setDurationDays(Math.max(1, Number(e.target.value)));
-                  setIsManualOverride(true);
-                  setHasSolved(false);
-                }}
-                className="w-full h-9 px-3 rounded-xl border border-[var(--border-default)] bg-[var(--surface-card)] text-xs font-bold text-[var(--text-primary)] outline-none focus:ring-2 focus:ring-indigo-500"
-              />
-            </div>
-          </div>
-
-          {/* 4. KELAS FASILITAS HOTEL */}
-          <div>
-            <CustomSelect
-              id="lp-hotel-star-select"
-              label="Kelas Standar Fasilitas Hotel"
-              value={targetHotelStar}
-              onChange={(val) => {
-                setTargetHotelStar(val as any);
-                setIsManualOverride(true);
-                setHasSolved(false);
-              }}
-              options={[
-                { value: "Bintang 2", label: "Bintang 2 (Ekonomis - Min. Budget)" },
-                { value: "Bintang 3", label: "Bintang 3 (Bisnis Standar)" },
-                { value: "Bintang 4", label: "Bintang 4 (Eksekutif VIP)" },
-              ]}
-            />
-          </div>
-
-          {/* 5. PLAFON HARGA JUAL / BUDGET KLIEN */}
-          <div>
-            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
-              Plafon Harga Jual ke Klien / Tawaran Kontrak (Rp)
-            </label>
-            <input
-              type="number"
-              step={1000000}
-              value={targetRevenue}
-              onChange={(e) => {
-                setTargetRevenue(Number(e.target.value));
-                setIsManualOverride(true);
-                setHasSolved(false);
-              }}
-              className="w-full h-9 px-3 rounded-xl border border-[var(--border-default)] bg-[var(--surface-card)] text-xs font-bold text-indigo-600 outline-none focus:ring-2 focus:ring-indigo-500"
-            />
-            <span className="text-[10px] text-[var(--text-muted)] mt-1 block">
-              Setara: {formatRupiah(Math.round(targetRevenue / (paxCount || 1)))} / pax
-            </span>
-          </div>
-
-          {/* Quick Objective Explanation */}
-          <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 text-[11px] text-[var(--text-secondary)] space-y-1">
-            <div className="flex items-center gap-1 font-bold text-[var(--text-primary)]">
-              <ShieldCheck className="w-3.5 h-3.5 text-indigo-500" />
-              <span>Optimasi Laba Bersih Perusahaan:</span>
-            </div>
-            <p className="text-[10px] text-[var(--text-muted)] leading-relaxed">
-              Memindai {activePartnersInZone.length} mitra aktif di {selectedZone}. Sistem memilih kombinasi hotel, restoran, dan bus dengan harga modal termurah yang memenuhi spesifikasi pesanan klien untuk memperbesar margin keuntungan perusahaan.
-            </p>
-          </div>
+          )}
         </div>
 
         {/* Right Column: Optimization Results & Recommended Bundle (7 cols) */}
@@ -716,7 +814,7 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
                   {hasSolved ? formatRupiah(lpSolution.totalLpCost) : "Rp 0"}
                 </div>
                 <span className="text-[10px] text-[var(--text-muted)] block mt-0.5">
-                  {hasSolved ? "Modal terendah matematis" : "Belum dijalankan"}
+                  {hasSolved ? "Modal terendah matematis" : "Menunggu tombol Hitung"}
                 </span>
               </div>
             </div>
@@ -858,13 +956,30 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
                 </div>
                 <div className="space-y-1 max-w-md mx-auto">
                   <h4 className="text-xs font-bold text-[var(--text-primary)]">
-                    Hasil Rekomendasi LP Masih Kosong
+                    {activeSelectedLead
+                      ? `Siap Menghitung Rekomendasi untuk ${activeSelectedLead.id}`
+                      : "Pilih Pesanan Pelanggan Terlebih Dahulu"}
                   </h4>
                   <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
-                    Sesuaikan parameter target wisata di panel kiri, lalu klik tombol{" "}
-                    <strong>&ldquo;Hitung Rekomendasi LP&rdquo;</strong> untuk menampilkan rincian alokasi hotel, restoran, dan armada paling ekonomis.
+                    {activeSelectedLead
+                      ? "Data pesanan sudah terkunci sesuai input pelanggan. Klik tombol di bawah untuk mencari kombinasi hotel, restoran, dan armada paling ekonomis."
+                      : "Pilih salah satu pesanan masuk di panel kiri untuk memulai kalkulasi Linear Programming."}
                   </p>
                 </div>
+                {activeSelectedLead && (
+                  <div className="pt-1">
+                    <Button
+                      variant="gradient"
+                      size="sm"
+                      isLoading={isSolving}
+                      onClick={handleRunSolver}
+                      className="gap-1.5 text-xs font-semibold shadow-xs"
+                    >
+                      <Play className="w-3.5 h-3.5 fill-current" />
+                      <span>Hitung Rekomendasi LP Sekarang</span>
+                    </Button>
+                  </div>
+                )}
               </div>
             ) : (
             <div className="space-y-2.5 text-xs">
