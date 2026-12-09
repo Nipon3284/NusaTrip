@@ -38,6 +38,7 @@ import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
 import {
   useCustomerLeads,
+  usePartners,
   updateLeadStatus,
   updateLeadDetails,
   addCustomerLead,
@@ -62,6 +63,7 @@ const STATUS_CONFIG: Record<
 
 export function ModuleLeads({ onSelectTab }: { onSelectTab: (tab: AdminTab) => void }) {
   const leads = useCustomerLeads();
+  const partners = usePartners();
   const [activeFilter, setActiveFilter] = useState<"semua" | LeadStatus>("semua");
   const [selectedLead, setSelectedLead] = useState<CustomerLeadItem | null>(null);
   const [counterText, setCounterText] = useState("");
@@ -274,7 +276,54 @@ export function ModuleLeads({ onSelectTab }: { onSelectTab: (tab: AdminTab) => v
     });
   };
 
+  const buildAutoCrewForLead = (lead: CustomerLeadItem) => {
+    const dest = (lead.destination || "").toLowerCase();
+    const pickCrew = (
+      category: "Tour Leader" | "Tim Dokumentasi" | "Tim Medis" | "Tim Pengawas"
+    ) => {
+      const candidates = partners.filter((p) => p.status_aktif && p.category === category);
+      return (
+        candidates.find((p) => p.zona_wisata.toLowerCase().includes(dest)) ||
+        candidates.find((p) => p.zona_wisata.includes("Jawa Tengah")) ||
+        candidates[0]
+      );
+    };
+    const tl = pickCrew("Tour Leader");
+    const doc = pickCrew("Tim Dokumentasi");
+    const med = pickCrew("Tim Medis");
+    const sup = pickCrew("Tim Pengawas");
+    return {
+      tourLeader: {
+        name: tl?.name || "Budi Santoso, S.Par",
+        license: tl?.kualifikasi_standar || "Pemandu Senior HPI",
+        phone: tl?.contact || "0812-3456-7890",
+        certified: tl?.status_surat_sehat ?? true,
+      },
+      documentation: {
+        name: doc?.name || "Reza Mahendra",
+        equip: doc?.kualifikasi_standar || "DJI Certified Pilot & Mirrorless 4K",
+        certified: doc?.status_surat_sehat ?? true,
+      },
+      medic: {
+        name: med?.name || "Ns. Maya Indah, S.Kep",
+        cert: med?.kualifikasi_standar || "Perawat STR Aktif & P3K Par",
+        certified: med?.status_surat_sehat ?? true,
+      },
+      supervisor: {
+        name: sup?.name || "Aris Munandar",
+        phone: sup?.contact || "0813-9988-7766",
+        certified: sup?.status_surat_sehat ?? true,
+      },
+    };
+  };
+
   const handleDirectTransition = async (id: string, newStatus: LeadStatus) => {
+    if (newStatus === "final_h7" && selectedLead && selectedLead.id === id && !selectedLead.assignedCrew) {
+      const autoCrew = buildAutoCrewForLead(selectedLead);
+      await updateLeadDetails(id, { status: newStatus, assignedCrew: autoCrew });
+      setSelectedLead({ ...selectedLead, status: newStatus, assignedCrew: autoCrew });
+      return;
+    }
     await updateLeadStatus(id, newStatus);
     if (selectedLead && selectedLead.id === id) {
       setSelectedLead({ ...selectedLead, status: newStatus });
@@ -596,6 +645,120 @@ export function ModuleLeads({ onSelectTab }: { onSelectTab: (tab: AdminTab) => v
                 <span className="font-bold text-[var(--text-primary)]">{selectedLead.hotel}</span>
               </div>
             </div>
+
+            {/* Alokasi Mitra & Kru LP Terkunci */}
+            {selectedLead.allocatedVendors ? (
+              <div className="p-4 rounded-2xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50/40 dark:bg-emerald-950/20 space-y-3 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-emerald-900 dark:text-emerald-200 flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    <span>Alokasi Mitra &amp; Kru Hasil Rekomendasi LP</span>
+                  </span>
+                  <Badge variant="success" size="sm">LP TERKUNCI</Badge>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px]">
+                  <div className="p-2.5 rounded-xl bg-[var(--surface-card)] border border-[var(--border-subtle)]">
+                    <span className="text-[10px] font-semibold text-[var(--text-muted)] uppercase block">
+                      Hotel Terpilih
+                    </span>
+                    <strong className="text-[var(--text-primary)] block">
+                      {selectedLead.allocatedVendors.hotel.name}
+                    </strong>
+                    <span className="text-[10px] text-[var(--text-secondary)] block">
+                      {selectedLead.allocatedVendors.hotel.roomType}
+                    </span>
+                  </div>
+
+                  <div className="p-2.5 rounded-xl bg-[var(--surface-card)] border border-[var(--border-subtle)]">
+                    <span className="text-[10px] font-semibold text-[var(--text-muted)] uppercase block">
+                      Restoran Rekanan
+                    </span>
+                    <strong className="text-[var(--text-primary)] block">
+                      {selectedLead.allocatedVendors.restaurant.name}
+                    </strong>
+                    <span className="text-[10px] text-[var(--text-secondary)] block">
+                      {selectedLead.allocatedVendors.restaurant.menu}
+                    </span>
+                  </div>
+
+                  <div className="p-2.5 rounded-xl bg-[var(--surface-card)] border border-[var(--border-subtle)]">
+                    <span className="text-[10px] font-semibold text-[var(--text-muted)] uppercase block">
+                      Armada Transportasi
+                    </span>
+                    <strong className="text-[var(--text-primary)] block">
+                      {selectedLead.allocatedVendors.transport.fleet}
+                    </strong>
+                    <span className="text-[10px] text-[var(--text-secondary)] block">
+                      Kapasitas {selectedLead.allocatedVendors.transport.capacity} kursi &bull;{" "}
+                      {selectedLead.allocatedVendors.transport.platNo}
+                    </span>
+                  </div>
+
+                  <div className="p-2.5 rounded-xl bg-[var(--surface-card)] border border-[var(--border-subtle)]">
+                    <span className="text-[10px] font-semibold text-[var(--text-muted)] uppercase block">
+                      Sentra Oleh-Oleh
+                    </span>
+                    <strong className="text-[var(--text-primary)] block">
+                      {selectedLead.allocatedVendors.souvenir.name}
+                    </strong>
+                    <span className="text-[10px] text-[var(--text-secondary)] block">
+                      {selectedLead.allocatedVendors.souvenir.specialty}
+                    </span>
+                  </div>
+                </div>
+
+                {selectedLead.assignedCrew && (
+                  <div className="pt-2 border-t border-emerald-200/70 dark:border-emerald-900/60 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px]">
+                    <div className="p-2 rounded-lg bg-[var(--surface-card)] border border-[var(--border-subtle)]">
+                      <span className="text-[var(--text-muted)] block">Tour Leader</span>
+                      <strong className="text-[var(--text-primary)] block truncate">
+                        {selectedLead.assignedCrew.tourLeader.name}
+                      </strong>
+                    </div>
+                    <div className="p-2 rounded-lg bg-[var(--surface-card)] border border-[var(--border-subtle)]">
+                      <span className="text-[var(--text-muted)] block">Dokumentasi</span>
+                      <strong className="text-[var(--text-primary)] block truncate">
+                        {selectedLead.assignedCrew.documentation.name}
+                      </strong>
+                    </div>
+                    <div className="p-2 rounded-lg bg-[var(--surface-card)] border border-[var(--border-subtle)]">
+                      <span className="text-[var(--text-muted)] block">Tim Medis</span>
+                      <strong className="text-[var(--text-primary)] block truncate">
+                        {selectedLead.assignedCrew.medic.name}
+                      </strong>
+                    </div>
+                    <div className="p-2 rounded-lg bg-[var(--surface-card)] border border-[var(--border-subtle)]">
+                      <span className="text-[var(--text-muted)] block">Pengawas Mutu</span>
+                      <strong className="text-[var(--text-primary)] block truncate">
+                        {selectedLead.assignedCrew.supervisor.name}
+                      </strong>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="p-3.5 rounded-xl border border-dashed border-amber-300 dark:border-amber-800 bg-amber-50/40 dark:bg-amber-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2 text-amber-900 dark:text-amber-200">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                  <span>
+                    Pesanan ini belum memiliki alokasi mitra hasil <strong>Rekomendasi Paket LP</strong>.
+                  </span>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setSelectedLead(null);
+                    onSelectTab("lp-optimizer");
+                  }}
+                  className="text-[11px] h-7 shrink-0"
+                >
+                  Hitung di Rekomendasi LP
+                </Button>
+              </div>
+            )}
 
             {/* Secret Admin Shadow Price Box */}
             <div className="p-4 rounded-2xl border-2 border-indigo-200 dark:border-indigo-900 bg-indigo-50/50 dark:bg-indigo-950/20 space-y-3">

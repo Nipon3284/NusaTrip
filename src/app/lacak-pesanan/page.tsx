@@ -424,23 +424,52 @@ function LacakPesananContent() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[11px]">
                   <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-100 dark:border-emerald-900">
                     <strong className="block text-indigo-700 dark:text-indigo-300">Hotel Terverifikasi:</strong>
-                    <span>Grand Keisha Yogyakarta</span>
-                    <p className="text-[10px] text-[var(--text-muted)] mt-0.5">Jl. Affandi No.9, Gejayan ({Math.ceil(searchedLead.pax / 2)} Kamar Twin Bed)</p>
+                    <span>
+                      {searchedLead.allocatedVendors?.hotel?.name ||
+                        `Hotel Rekanan Setaraf ${searchedLead.hotel || "Bintang 3"}`}
+                    </span>
+                    <p className="text-[10px] text-[var(--text-muted)] mt-0.5">
+                      {searchedLead.allocatedVendors?.hotel?.address || `Zona ${searchedLead.destination}`} (
+                      {searchedLead.allocatedVendors?.hotel?.roomType ||
+                        `${Math.ceil(searchedLead.pax / 2)} Kamar Twin Bed`}
+                      )
+                    </p>
                   </div>
                   <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-100 dark:border-emerald-900">
                     <strong className="block text-indigo-700 dark:text-indigo-300">Restoran Rekanan:</strong>
-                    <span>RM Bale Raos Keraton</span>
-                    <p className="text-[10px] text-[var(--text-muted)] mt-0.5">Prasmanan Tradisional Raja ({searchedLead.pax} Porsi Siap Saji)</p>
+                    <span>
+                      {searchedLead.allocatedVendors?.restaurant?.name || "RM Prasmanan Mitra Terverifikasi"}
+                    </span>
+                    <p className="text-[10px] text-[var(--text-muted)] mt-0.5">
+                      {searchedLead.allocatedVendors?.restaurant?.menu ||
+                        `Prasmanan Khas Lokal (${searchedLead.pax} Porsi Siap Saji)`}
+                      {searchedLead.allocatedVendors?.restaurant?.address
+                        ? ` • ${searchedLead.allocatedVendors.restaurant.address}`
+                        : ""}
+                    </p>
                   </div>
                   <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-100 dark:border-emerald-900">
                     <strong className="block text-indigo-700 dark:text-indigo-300">Armada Bus Pariwisata:</strong>
-                    <span>PO Haryanto (Bus Eksekutif Jetbus 5)</span>
-                    <p className="text-[10px] text-[var(--text-muted)] mt-0.5">Plat: AB 7788 CD &bull; AC, USB Port, Reclining Seat</p>
+                    <span>
+                      {searchedLead.allocatedVendors?.transport?.name ||
+                        searchedLead.allocatedVendors?.transport?.fleet ||
+                        "PO Pariwisata Eksekutif Rekanan"}
+                    </span>
+                    <p className="text-[10px] text-[var(--text-muted)] mt-0.5">
+                      Kapasitas: {searchedLead.allocatedVendors?.transport?.capacity || searchedLead.pax} Kursi &bull;{" "}
+                      {searchedLead.allocatedVendors?.transport?.platNo || "Armada Terverifikasi H-7"}
+                    </p>
                   </div>
                   <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-100 dark:border-emerald-900">
                     <strong className="block text-indigo-700 dark:text-indigo-300">Pusat Oleh-Oleh:</strong>
-                    <span>Bakpia Pathok 25 Yogyakarta</span>
-                    <p className="text-[10px] text-[var(--text-muted)] mt-0.5">Voucher Diskon Rombongan 15% Siaga</p>
+                    <span>
+                      {searchedLead.allocatedVendors?.souvenir?.name ||
+                        `Sentra Oleh-Oleh Khas ${searchedLead.destination}`}
+                    </span>
+                    <p className="text-[10px] text-[var(--text-muted)] mt-0.5">
+                      {searchedLead.allocatedVendors?.souvenir?.specialty ||
+                        "Voucher Diskon Rombongan 15% Siaga"}
+                    </p>
                   </div>
                 </div>
               </div>
@@ -453,10 +482,30 @@ function LacakPesananContent() {
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                   {[
-                    { role: "Tour Leader", name: "Budi Santoso, S.Par", cert: "Lisensi HPI-DIY-2021" },
-                    { role: "Tim Dokumentasi", name: "Reza Mahendra", cert: "Pilot Drone 4K FPV" },
-                    { role: "Tim Medis", name: "Ns. Maya Indah, S.Kep", cert: "P3K K3 Kemenkes" },
-                    { role: "Tim Pengawas Mutu", name: "Aris Munandar", cert: "Koordinator Lapangan" },
+                    {
+                      role: "Tour Leader",
+                      name: searchedLead.assignedCrew?.tourLeader?.name || "Budi Santoso, S.Par",
+                      cert: searchedLead.assignedCrew?.tourLeader
+                        ? `${searchedLead.assignedCrew.tourLeader.license} • ${searchedLead.assignedCrew.tourLeader.phone}`
+                        : "Lisensi HPI-DIY-2021",
+                    },
+                    {
+                      role: "Tim Dokumentasi",
+                      name: searchedLead.assignedCrew?.documentation?.name || "Reza Mahendra",
+                      cert: searchedLead.assignedCrew?.documentation?.equip || "Pilot Drone 4K FPV",
+                    },
+                    {
+                      role: "Tim Medis",
+                      name: searchedLead.assignedCrew?.medic?.name || "Ns. Maya Indah, S.Kep",
+                      cert: searchedLead.assignedCrew?.medic?.cert || "P3K K3 Kemenkes",
+                    },
+                    {
+                      role: "Tim Pengawas Mutu",
+                      name: searchedLead.assignedCrew?.supervisor?.name || "Aris Munandar",
+                      cert: searchedLead.assignedCrew?.supervisor
+                        ? `QA Lapangan • ${searchedLead.assignedCrew.supervisor.phone}`
+                        : "Koordinator Lapangan",
+                    },
                   ].map((kru, idx) => (
                     <div key={idx} className="p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] flex items-center justify-between">
                       <div>

@@ -395,6 +395,46 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
     const cheapestHotel = lpSolution.cheapestHotel;
     const cheapestResto = lpSolution.cheapestResto;
 
+    const pickCrewPartner = (
+      category: "Tour Leader" | "Tim Dokumentasi" | "Tim Medis" | "Tim Pengawas"
+    ) => {
+      const candidates = partners.filter((p) => p.status_aktif && p.category === category);
+      return (
+        candidates.find((p) => p.zona_wisata === selectedZone) ||
+        candidates.find((p) => p.zona_wisata.includes("Jawa Tengah")) ||
+        candidates[0]
+      );
+    };
+
+    const tlPartner = pickCrewPartner("Tour Leader");
+    const docPartner = pickCrewPartner("Tim Dokumentasi");
+    const medPartner = pickCrewPartner("Tim Medis");
+    const supPartner = pickCrewPartner("Tim Pengawas");
+
+    const assignedCrew = {
+      tourLeader: {
+        name: tlPartner?.name || "Budi Santoso, S.Par",
+        license: tlPartner?.kualifikasi_standar || "Pemandu Senior HPI",
+        phone: tlPartner?.contact || "0812-3456-7890",
+        certified: tlPartner?.status_surat_sehat ?? true,
+      },
+      documentation: {
+        name: docPartner?.name || "Reza Mahendra",
+        equip: docPartner?.kualifikasi_standar || "DJI Certified Pilot & Mirrorless 4K",
+        certified: docPartner?.status_surat_sehat ?? true,
+      },
+      medic: {
+        name: medPartner?.name || "Ns. Maya Indah, S.Kep",
+        cert: medPartner?.kualifikasi_standar || "Perawat STR Aktif & P3K Par",
+        certified: medPartner?.status_surat_sehat ?? true,
+      },
+      supervisor: {
+        name: supPartner?.name || "Aris Munandar",
+        phone: supPartner?.contact || "0813-9988-7766",
+        certified: supPartner?.status_surat_sehat ?? true,
+      },
+    };
+
     const allocatedVendors = {
       hotel: {
         name: cheapestHotel.name,
@@ -435,6 +475,7 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
       targetMargin: Math.max(0, lpSolution.netProfit),
       status: activeSelectedLead.status === "baru" ? "negosiasi" : activeSelectedLead.status,
       allocatedVendors,
+      assignedCrew,
       negotiationMessages: [
         ...(activeSelectedLead.negotiationMessages || []),
         newNegotiationMessage,

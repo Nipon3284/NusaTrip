@@ -751,23 +751,52 @@ export default function CustomerDashboardPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px]">
                     <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-100 dark:border-emerald-900">
                       <strong className="block text-indigo-700 dark:text-indigo-300">Hotel Terverifikasi:</strong>
-                      <span>Grand Keisha Yogyakarta</span>
-                      <p className="text-[10px] text-[var(--text-muted)] mt-0.5">Jl. Affandi No.9, Gejayan ({Math.ceil(activeLead.pax / 2)} Kamar Twin Bed Siaga)</p>
+                      <span>
+                        {activeLead.allocatedVendors?.hotel?.name ||
+                          `Hotel Rekanan Setaraf ${activeLead.hotel || "Bintang 3"}`}
+                      </span>
+                      <p className="text-[10px] text-[var(--text-muted)] mt-0.5">
+                        {activeLead.allocatedVendors?.hotel?.address || `Zona ${activeLead.destination}`} (
+                        {activeLead.allocatedVendors?.hotel?.roomType ||
+                          `${Math.ceil(activeLead.pax / 2)} Kamar Twin Bed Siaga`}
+                        )
+                      </p>
                     </div>
                     <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-100 dark:border-emerald-900">
                       <strong className="block text-indigo-700 dark:text-indigo-300">Restoran Rekanan:</strong>
-                      <span>RM Bale Raos Keraton</span>
-                      <p className="text-[10px] text-[var(--text-muted)] mt-0.5">Prasmanan Tradisional Raja ({activeLead.pax} Porsi Siap Saji)</p>
+                      <span>
+                        {activeLead.allocatedVendors?.restaurant?.name || "RM Prasmanan Mitra Terverifikasi"}
+                      </span>
+                      <p className="text-[10px] text-[var(--text-muted)] mt-0.5">
+                        {activeLead.allocatedVendors?.restaurant?.menu ||
+                          `Prasmanan Khas Lokal (${activeLead.pax} Porsi Siap Saji)`}
+                        {activeLead.allocatedVendors?.restaurant?.address
+                          ? ` • ${activeLead.allocatedVendors.restaurant.address}`
+                          : ""}
+                      </p>
                     </div>
                     <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-100 dark:border-emerald-900">
                       <strong className="block text-indigo-700 dark:text-indigo-300">Armada Bus Pariwisata:</strong>
-                      <span>PO Haryanto (Jetbus 5 Eksekutif)</span>
-                      <p className="text-[10px] text-[var(--text-muted)] mt-0.5">Plat: AB 7788 CD &bull; AC Dingin, Audio, Reclining Seat</p>
+                      <span>
+                        {activeLead.allocatedVendors?.transport?.name ||
+                          activeLead.allocatedVendors?.transport?.fleet ||
+                          "PO Pariwisata Eksekutif Rekanan"}
+                      </span>
+                      <p className="text-[10px] text-[var(--text-muted)] mt-0.5">
+                        Kapasitas: {activeLead.allocatedVendors?.transport?.capacity || activeLead.pax} Kursi &bull;{" "}
+                        {activeLead.allocatedVendors?.transport?.platNo || "Armada Terverifikasi H-7"}
+                      </p>
                     </div>
                     <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-100 dark:border-emerald-900">
                       <strong className="block text-indigo-700 dark:text-indigo-300">Pusat Oleh-Oleh:</strong>
-                      <span>Bakpia Pathok 25 Yogyakarta</span>
-                      <p className="text-[10px] text-[var(--text-muted)] mt-0.5">Voucher Diskon Rombongan 15% Siap Digunakan</p>
+                      <span>
+                        {activeLead.allocatedVendors?.souvenir?.name ||
+                          `Sentra Oleh-Oleh Khas ${activeLead.destination}`}
+                      </span>
+                      <p className="text-[10px] text-[var(--text-muted)] mt-0.5">
+                        {activeLead.allocatedVendors?.souvenir?.specialty ||
+                          "Voucher Diskon Rombongan 15% Siap Digunakan"}
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -780,10 +809,30 @@ export default function CustomerDashboardPage() {
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                     {[
-                      { role: "Tour Leader", name: "Budi Santoso, S.Par", cert: "Lisensi HPI-DIY-2021" },
-                      { role: "Dokumentasi", name: "Reza Mahendra", cert: "Pilot Drone 4K FPV" },
-                      { role: "Tim Medis", name: "Ns. Maya Indah, S.Kep", cert: "P3K K3 Kemenkes Terverifikasi" },
-                      { role: "Pengawas Mutu", name: "Aris Munandar", cert: "Koordinator Kontrol Lapangan" },
+                      {
+                        role: "Tour Leader",
+                        name: activeLead.assignedCrew?.tourLeader?.name || "Budi Santoso, S.Par",
+                        cert: activeLead.assignedCrew?.tourLeader
+                          ? `${activeLead.assignedCrew.tourLeader.license} • ${activeLead.assignedCrew.tourLeader.phone}`
+                          : "Lisensi HPI-DIY-2021",
+                      },
+                      {
+                        role: "Dokumentasi",
+                        name: activeLead.assignedCrew?.documentation?.name || "Reza Mahendra",
+                        cert: activeLead.assignedCrew?.documentation?.equip || "Pilot Drone 4K FPV",
+                      },
+                      {
+                        role: "Tim Medis",
+                        name: activeLead.assignedCrew?.medic?.name || "Ns. Maya Indah, S.Kep",
+                        cert: activeLead.assignedCrew?.medic?.cert || "P3K K3 Kemenkes Terverifikasi",
+                      },
+                      {
+                        role: "Pengawas Mutu",
+                        name: activeLead.assignedCrew?.supervisor?.name || "Aris Munandar",
+                        cert: activeLead.assignedCrew?.supervisor
+                          ? `QA Lapangan • ${activeLead.assignedCrew.supervisor.phone}`
+                          : "Koordinator Kontrol Lapangan",
+                      },
                     ].map((kru, idx) => (
                       <div key={idx} className="p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] flex items-center justify-between">
                         <div>
@@ -1125,9 +1174,30 @@ export default function CustomerDashboardPage() {
                 { title: "Invoice Pelunasan 100%", sub: `INV-${activeLead.id}-FINAL.pdf`, desc: "Kwitansi lunas bermaterai resmi", icon: FileCheck2 },
                 { title: "Faktur Pajak Pertambahan Nilai", sub: `FP-${activeLead.id}.pdf`, desc: "Faktur pajak PPN / PPh instansi", icon: FileText },
                 { title: "Berita Acara Perjalanan", sub: `BAP-${activeLead.id}.pdf`, desc: "Presensi 4 kru berlisensi", icon: Users },
-                { title: "SPK Tour Leader", sub: `SPK-TL-${activeLead.id}.pdf`, desc: "Budi Santoso, S.Par (HPI)", icon: Award },
-                { title: "Surat Jalan Armada Bus", sub: `SJ-BUS-${activeLead.id}.pdf`, desc: "PO Haryanto (Plat AB 7788 CD)", icon: MapPin },
-                { title: "Voucher PO Hotel & Restoran", sub: `PO-MITRA-${activeLead.id}.pdf`, desc: "Grand Keisha & RM Bale Raos", icon: QrCode },
+                {
+                  title: "SPK Tour Leader",
+                  sub: `SPK-TL-${activeLead.id}.pdf`,
+                  desc: activeLead.assignedCrew?.tourLeader
+                    ? `${activeLead.assignedCrew.tourLeader.name} (${activeLead.assignedCrew.tourLeader.license})`
+                    : "Tour Leader Berlisensi HPI",
+                  icon: Award,
+                },
+                {
+                  title: "Surat Jalan Armada Bus",
+                  sub: `SJ-BUS-${activeLead.id}.pdf`,
+                  desc: activeLead.allocatedVendors?.transport
+                    ? `${activeLead.allocatedVendors.transport.fleet} (${activeLead.allocatedVendors.transport.platNo})`
+                    : "PO Bus Pariwisata Rekanan",
+                  icon: MapPin,
+                },
+                {
+                  title: "Voucher PO Hotel & Restoran",
+                  sub: `PO-MITRA-${activeLead.id}.pdf`,
+                  desc: activeLead.allocatedVendors
+                    ? `${activeLead.allocatedVendors.hotel.name} & ${activeLead.allocatedVendors.restaurant.name}`
+                    : "Mitra Hotel & Restoran Terpilih",
+                  icon: QrCode,
+                },
               ].map((doc, idx) => {
                 const Icon = doc.icon;
                 return (
