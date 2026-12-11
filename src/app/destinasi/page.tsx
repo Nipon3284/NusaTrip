@@ -55,7 +55,7 @@ const DESTINATIONS_DATA = [
     tagline: "Sunrise Kaldera Spektakuler & Wisata Edukasi Batu",
     anchorZone: "Zona Kaldera Bromo & Wisata Batu",
     hotelRadius: "≤ 30 Menit ke Jatim Park & Transit Bromo",
-    image: "https://images.unsplash.com/photo-1609137144822-7772186835a2?auto=format&fit=crop&w=800&q=80",
+    image: "https://images.unsplash.com/photo-1588668214407-6ea9a6d8c272?auto=format&fit=crop&w=800&q=80",
     spots: [
       "Sunrise Point Penanjakan",
       "Kawah Bromo & Pasir Berbisik",
@@ -72,7 +72,7 @@ const DESTINATIONS_DATA = [
     tagline: "Kesejukan Dataran Tinggi & Outbound Team Building",
     anchorZone: "Zona Lembang & Kawah Putih Ciwidey",
     hotelRadius: "≤ 25 Menit ke Lokasi Outbound",
-    image: "https://images.unsplash.com/photo-1588668214407-6ea9a6d8c272?auto=format&fit=crop&w=800&q=80",
+    image: "https://images.unsplash.com/photo-1555899434-94d1368aa7af?auto=format&fit=crop&w=800&q=80",
     spots: [
       "Kawah Putih Ciwidey",
       "Floating Market Lembang",

@@ -290,25 +290,24 @@ export default function CustomerDashboardPage() {
                 Masuk untuk Mengakses Dasbor Pelanggan & Event Rombongan
               </h1>
               <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed max-w-lg mx-auto">
-                Halaman ini memuat dokumen legal event rombongan, tagihan termin DP 40%, ruang negosiasi B2B, dan Pusat Kendali Perjalanan H-7.
-                Silakan masuk dengan akun Google terdaftar dan lengkapi data instansi penanggung jawab (PIC).
+                Kelola dokumen SPK, tagihan DP 40%, ruang negosiasi B2B, dan Pusat Kendali Perjalanan H-7 melalui akun pelanggan terdaftar.
               </p>
             </div>
 
-            <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3 max-w-md mx-auto">
+            <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
               <Button
                 size="lg"
                 variant="gradient"
                 onClick={() => setIsGoogleModalOpen(true)}
                 className="w-full sm:w-auto gap-2 font-bold shadow-md"
               >
-                <LogIn className="w-4 h-4" />
-                <span>Masuk dengan Akun Google</span>
+                <LogIn className="w-4 h-4 shrink-0" />
+                <span>Masuk Akun Pelanggan</span>
               </Button>
 
               <Link href="/kustom-trip" className="w-full sm:w-auto">
-                <Button size="lg" variant="outline" className="w-full gap-2 text-xs">
-                  <SlidersHorizontal className="w-4 h-4 text-indigo-600" />
+                <Button size="lg" variant="outline" className="w-full sm:w-auto gap-2 text-xs font-bold">
+                  <SlidersHorizontal className="w-4 h-4 shrink-0 text-indigo-600" />
                   <span>Rancang Trip Baru</span>
                 </Button>
               </Link>

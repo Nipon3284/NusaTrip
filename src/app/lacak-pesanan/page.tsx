@@ -860,24 +860,24 @@ export default function LacakPesananPage() {
                 Masuk untuk Melacak Pesanan & Travel Command Center
               </h1>
               <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed max-w-lg mx-auto">
-                Untuk melindungi privasi rombongan, koordinat GPS armada bus, manifes kru SPK, dan kartu bebas antre VIP Clearance, pelacakan pesanan hanya dapat diakses oleh akun pelanggan terdaftar.
+                Pantau koordinat GPS armada bus, manifes kru ber-SPK, dan kartu bebas antre VIP Clearance dengan masuk ke akun pelanggan Anda.
               </p>
             </div>
 
-            <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3 max-w-md mx-auto">
+            <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
               <Button
                 size="lg"
                 variant="gradient"
                 onClick={() => setIsGoogleModalOpen(true)}
                 className="w-full sm:w-auto gap-2 font-bold shadow-md"
               >
-                <LogIn className="w-4 h-4" />
-                <span>Masuk dengan Akun Google</span>
+                <LogIn className="w-4 h-4 shrink-0" />
+                <span>Masuk Akun Pelanggan</span>
               </Button>
 
               <Link href="/kustom-trip" className="w-full sm:w-auto">
-                <Button size="lg" variant="outline" className="w-full gap-2 text-xs">
-                  <SlidersHorizontal className="w-4 h-4 text-indigo-600" />
+                <Button size="lg" variant="outline" className="w-full sm:w-auto gap-2 text-xs font-bold">
+                  <SlidersHorizontal className="w-4 h-4 shrink-0 text-indigo-600" />
                   <span>Rancang Trip Baru</span>
                 </Button>
               </Link>

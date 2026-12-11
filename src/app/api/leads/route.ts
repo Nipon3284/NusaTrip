@@ -170,7 +170,7 @@ export async function POST(request: Request) {
 
     if (!isAdmin && !customerSession) {
       return NextResponse.json(
-        { error: "Silakan masuk dengan Akun Google terlebih dahulu untuk mengajukan pesanan." },
+        { error: "Silakan masuk akun pelanggan terlebih dahulu untuk mengajukan pesanan." },
         { status: 401 }
       );
     }

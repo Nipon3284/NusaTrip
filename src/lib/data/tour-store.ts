@@ -133,8 +133,13 @@ export const saveTourPackages = (packages: TourPackageItem[]) => {
 
 export const addTourPackage = (pkg: Omit<TourPackageItem, "id">) => {
   const current = getPackagesSnapshot();
-  const newId = "pkg-" + Date.now();
-  const updated = [{ ...pkg, id: newId }, ...current];
+  const normalizedTitle = pkg.title.trim().toLowerCase();
+  const existing = current.find((p) => p.title.trim().toLowerCase() === normalizedTitle);
+  const newId = existing ? existing.id : "pkg-" + Date.now();
+  const updated = [
+    { ...pkg, id: newId },
+    ...current.filter((p) => p.title.trim().toLowerCase() !== normalizedTitle),
+  ];
   saveTourPackages(updated);
 };
 
@@ -806,7 +811,7 @@ export const HERO_PRESETS: {
     id: "bromo-kaldera",
     name: "Sunrise Kaldera Bromo",
     location: "Tengger & Bromo",
-    imageUrl: "https://images.unsplash.com/photo-1609137144822-7772186835a2?auto=format&fit=crop&w=1920&q=80",
+    imageUrl: "https://images.unsplash.com/photo-1588668214407-6ea9a6d8c272?auto=format&fit=crop&w=1920&q=80",
     defaultGradientStart: "#020617",
     defaultGradientEnd: "#1e1b4b",
     defaultOpacity: 80,
@@ -824,7 +829,7 @@ export const HERO_PRESETS: {
     id: "lembang-ciwidey",
     name: "Kesejukan Perkebunan Teh",
     location: "Bandung & Ciwidey",
-    imageUrl: "https://images.unsplash.com/photo-1588668214407-6ea9a6d8c272?auto=format&fit=crop&w=1920&q=80",
+    imageUrl: "https://images.unsplash.com/photo-1555899434-94d1368aa7af?auto=format&fit=crop&w=1920&q=80",
     defaultGradientStart: "#022c22",
     defaultGradientEnd: "#0f172a",
     defaultOpacity: 85,

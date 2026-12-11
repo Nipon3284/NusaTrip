@@ -29,7 +29,7 @@ export async function getDbPackages(): Promise<TourPackageItem[]> {
       return INITIAL_PACKAGES;
     }
 
-    return data.map((row) => ({
+    const mapped: TourPackageItem[] = data.map((row) => ({
       id: row.id_paket,
       title: row.judul_paket,
       destination: row.kota_destinasi,
@@ -42,6 +42,14 @@ export async function getDbPackages(): Promise<TourPackageItem[]> {
       inclusions: Array.isArray(row.fasilitas_inklusif) ? row.fasilitas_inklusif : [],
       isActive: row.status_aktif ?? true,
     }));
+
+    const seenTitles = new Set<string>();
+    return mapped.filter((pkg) => {
+      const key = (pkg.title || pkg.id).trim().toLowerCase();
+      if (seenTitles.has(key)) return false;
+      seenTitles.add(key);
+      return true;
+    });
   } catch {
     return INITIAL_PACKAGES;
   }

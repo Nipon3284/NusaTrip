@@ -66,14 +66,14 @@ const DESTINATIONS_PREVIEW = [
     name: "Bromo & Malang",
     tagline: "Sunrise Kaldera & Petik Apel",
     packageCount: "14 Paket Siap",
-    image: "https://images.unsplash.com/photo-1609137144822-7772186835a2?auto=format&fit=crop&w=800&q=80",
+    image: "https://images.unsplash.com/photo-1588668214407-6ea9a6d8c272?auto=format&fit=crop&w=800&q=80",
   },
   {
     id: "bandung",
     name: "Bandung",
     tagline: "Kesejukan Dataran Tinggi & Outbound",
     packageCount: "12 Paket Siap",
-    image: "https://images.unsplash.com/photo-1588668214407-6ea9a6d8c272?auto=format&fit=crop&w=800&q=80",
+    image: "https://images.unsplash.com/photo-1555899434-94d1368aa7af?auto=format&fit=crop&w=800&q=80",
   },
 ];
 
@@ -318,8 +318,8 @@ export default function HomePage() {
                     : "text-[var(--text-secondary)]"
                 }`}
               >
-                Menghitung alokasi bus tanpa kursi kosong (*zero idle capacity*), garansi keutuhan rombongan, 
-                akses <strong className={isDark ? "text-cyan-300 font-bold" : ""}>VIP Group Clearance</strong> tanpa antre perorangan, serta didampingi <strong className={isDark ? "text-cyan-300 font-bold" : ""}>4 kru berlisensi mutlak</strong>.
+                Optimasi armada bus tanpa kursi kosong, garansi keutuhan rombongan, 
+                akses <strong className={isDark ? "text-cyan-300 font-bold" : ""}>VIP Group Clearance</strong> bebas antre perorangan, serta didampingi <strong className={isDark ? "text-cyan-300 font-bold" : ""}>4 kru berlisensi mutlak</strong>.
               </p>
 
               {/* Action Buttons */}
@@ -455,7 +455,7 @@ export default function HomePage() {
             <div
               className={`mt-12 max-w-xl mx-auto p-4 sm:p-5 rounded-2xl border shadow-xl space-y-3 ${
                 isDark
-                  ? "bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-white/20"
+                  ? "bg-[var(--surface-card)]/95 backdrop-blur-md border-[var(--border-default)]"
                   : "bg-[var(--surface-card)] border-[var(--border-subtle)]"
               }`}
             >
