@@ -132,6 +132,17 @@ export default function KustomTripPage() {
     "Jeep Lava Tour Merapi",
     "Malioboro Heritage & Keraton",
   ]);
+  const [defaultDepartureDate, setDefaultDepartureDate] = useState<string>("");
+  const [minDepartureDate, setMinDepartureDate] = useState<string>("");
+  const [wizardDepartureDate, setWizardDepartureDate] = useState<string>("");
+
+  React.useEffect(() => {
+    const def = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const min = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    setDefaultDepartureDate(def);
+    setMinDepartureDate(min);
+    setWizardDepartureDate((prev) => prev || def);
+  }, []);
   const [wizardHotelStar, setWizardHotelStar] = useState<"Bintang 2" | "Bintang 3" | "Bintang 4">("Bintang 3");
   const [wizardNotes, setWizardNotes] = useState("");
   const [createdSuccessId, setCreatedSuccessId] = useState<string | null>(null);
@@ -326,15 +337,15 @@ export default function KustomTripPage() {
         targetMargin: Math.round(finalDeal - calculatedBottomLineCost),
         dpAmount: dp40,
         repaymentAmount: finalDeal - dp40,
-        isDealApproved: true,
+        isDealApproved: false,
         orderTrack: "kustom_b2b",
         commandCenterPhase: "masa_tunggu",
-        status: "menunggu_dp",
+        status: "negosiasi",
         userId: customerAuth.id || customerAuth.uid,
         userEmail: customerAuth.email,
         selectedSpots: wizardSelectedSpots,
         notes: wizardNotes,
-        departureDate: "2026-11-28",
+        departureDate: wizardDepartureDate || defaultDepartureDate,
         negotiationMessages: negoMessages,
       });
 
@@ -404,7 +415,8 @@ export default function KustomTripPage() {
                 Pengajuan Berhasil Diterbitkan! ID: {createdSuccessId}
               </h2>
               <p className="text-xs text-[var(--text-secondary)] max-w-lg mx-auto leading-relaxed">
-                Harga deal telah dikunci bersama sistem DSS. Tagihan DP 40% ({formatRupiah(Math.round((negoInputBid || wizardBudget) * 0.4))}) telah diterbitkan ke rekening escrow resmi NusaTrip.
+                Pengajuan kustom B2B Anda telah masuk ke antrean Ruang Negosiasi Admin &amp; Solver LP NusaTrip.
+                Tagihan DP 40% ({formatRupiah(Math.round((negoInputBid || wizardBudget) * 0.4))}) akan diterbitkan secara resmi setelah harga disepakati (Locked Price) bersama Admin.
               </p>
               <div className="flex flex-wrap justify-center gap-3 pt-4">
                 <Link href="/pelanggan">
@@ -526,23 +538,38 @@ export default function KustomTripPage() {
                     </div>
                   </div>
 
-                  <div>
-                    <div className="flex justify-between items-center mb-1">
-                      <label className="block text-xs font-semibold text-[var(--text-secondary)]">
-                        Estimasi Pagu Anggaran Rombongan (Rp) *
-                      </label>
-                      <span className="text-xs font-extrabold text-indigo-600">
-                        {formatRupiah(wizardBudget)}
-                      </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <div className="flex justify-between items-center mb-1">
+                        <label className="block text-xs font-semibold text-[var(--text-secondary)]">
+                          Estimasi Pagu Anggaran Rombongan (Rp) *
+                        </label>
+                        <span className="text-xs font-extrabold text-indigo-600">
+                          {formatRupiah(wizardBudget)}
+                        </span>
+                      </div>
+                      <input
+                        type="number"
+                        step={500000}
+                        min={5000000}
+                        value={wizardBudget}
+                        onChange={(e) => setWizardBudget(Number(e.target.value))}
+                        className="w-full h-10 px-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--surface-page)] text-xs font-bold"
+                      />
                     </div>
-                    <input
-                      type="number"
-                      step={500000}
-                      min={5000000}
-                      value={wizardBudget}
-                      onChange={(e) => setWizardBudget(Number(e.target.value))}
-                      className="w-full h-10 px-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--surface-page)] text-xs font-bold"
-                    />
+                    <div>
+                      <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+                        Tanggal Rencana Keberangkatan *
+                      </label>
+                      <input
+                        type="date"
+                        required
+                        min={minDepartureDate}
+                        value={wizardDepartureDate}
+                        onChange={(e) => setWizardDepartureDate(e.target.value)}
+                        className="w-full h-10 px-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--surface-page)] text-xs font-bold text-[var(--text-primary)]"
+                      />
+                    </div>
                   </div>
 
                   <div className="pt-4 flex justify-end">
@@ -786,8 +813,8 @@ export default function KustomTripPage() {
                       <ShieldCheck className="w-4 h-4" />
                       <span>
                         {isSubmittingDeal
-                          ? "Menyimpan Pengajuan ke Database..."
-                          : `Setujui Deal & Kunci Tagihan DP 40% (${formatRupiah(Math.round((negoInputBid || wizardBudget) * 0.4))})`}
+                          ? "Mengirim Pengajuan ke Ruang Nego..."
+                          : "Kirim Pengajuan & Masuk Ruang Negosiasi B2B"}
                       </span>
                     </Button>
                   </div>

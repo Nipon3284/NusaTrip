@@ -1,4 +1,4 @@
-import { supabase, isSupabaseConfigured } from "./client";
+import { supabaseServer, isSupabaseServerConfigured } from "./server";
 import {
   type TourPackageItem,
   type PartnerItem,
@@ -15,12 +15,12 @@ import {
 // ==============================================================================
 
 export async function getDbPackages(): Promise<TourPackageItem[]> {
-  if (!isSupabaseConfigured()) {
+  if (!isSupabaseServerConfigured() || !supabaseServer) {
     return INITIAL_PACKAGES;
   }
 
   try {
-    const { data, error } = await supabase
+    const { data, error } = await supabaseServer
       .from("tbl_katalog_paket")
       .select("*")
       .order("waktu_dibuat", { ascending: false });
@@ -48,9 +48,25 @@ export async function getDbPackages(): Promise<TourPackageItem[]> {
 }
 
 export async function saveDbPackages(packages: TourPackageItem[]): Promise<boolean> {
-  if (!isSupabaseConfigured()) return false;
+  if (!isSupabaseServerConfigured() || !supabaseServer) return false;
 
   try {
+    // Sinkronkan penghapusan paket yang tidak lagi ada pada daftar terbaru
+    const { data: existingRows } = await supabaseServer
+      .from("tbl_katalog_paket")
+      .select("id_paket");
+
+    const nextIds = new Set(packages.map((p) => p.id));
+    const removedIds = (existingRows || [])
+      .map((r: { id_paket: string }) => r.id_paket)
+      .filter((id) => !nextIds.has(id));
+
+    if (removedIds.length > 0) {
+      await supabaseServer.from("tbl_katalog_paket").delete().in("id_paket", removedIds);
+    }
+
+    if (packages.length === 0) return true;
+
     const rows = packages.map((p) => ({
       id_paket: p.id,
       judul_paket: p.title,
@@ -64,7 +80,7 @@ export async function saveDbPackages(packages: TourPackageItem[]): Promise<boole
       status_aktif: p.isActive,
     }));
 
-    const { error } = await supabase.from("tbl_katalog_paket").upsert(rows);
+    const { error } = await supabaseServer.from("tbl_katalog_paket").upsert(rows);
     return !error;
   } catch {
     return false;
@@ -76,12 +92,12 @@ export async function saveDbPackages(packages: TourPackageItem[]): Promise<boole
 // ==============================================================================
 
 export async function getDbPartners(): Promise<PartnerItem[]> {
-  if (!isSupabaseConfigured()) {
+  if (!isSupabaseServerConfigured() || !supabaseServer) {
     return INITIAL_PARTNERS;
   }
 
   try {
-    const { data, error } = await supabase
+    const { data, error } = await supabaseServer
       .from("tbl_mitra_vendor")
       .select("*")
       .order("waktu_dibuat", { ascending: false });
@@ -115,7 +131,7 @@ export async function getDbPartners(): Promise<PartnerItem[]> {
 }
 
 export async function saveDbPartner(partner: PartnerItem): Promise<boolean> {
-  if (!isSupabaseConfigured()) return false;
+  if (!isSupabaseServerConfigured() || !supabaseServer) return false;
 
   try {
     const row = {
@@ -136,7 +152,51 @@ export async function saveDbPartner(partner: PartnerItem): Promise<boolean> {
       rating: partner.rating,
     };
 
-    const { error } = await supabase.from("tbl_mitra_vendor").upsert(row);
+    const { error } = await supabaseServer.from("tbl_mitra_vendor").upsert(row);
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+export async function saveDbPartnersBulk(partners: PartnerItem[]): Promise<boolean> {
+  if (!isSupabaseServerConfigured() || !supabaseServer) return false;
+
+  try {
+    const { data: existingRows } = await supabaseServer
+      .from("tbl_mitra_vendor")
+      .select("id_mitra");
+
+    const nextIds = new Set(partners.map((p) => p.id));
+    const removedIds = (existingRows || [])
+      .map((r: { id_mitra: string }) => r.id_mitra)
+      .filter((id) => !nextIds.has(id));
+
+    if (removedIds.length > 0) {
+      await supabaseServer.from("tbl_mitra_vendor").delete().in("id_mitra", removedIds);
+    }
+
+    if (partners.length === 0) return true;
+
+    const rows = partners.map((partner) => ({
+      id_mitra: partner.id,
+      nama_mitra: partner.name,
+      kategori: partner.category,
+      id_zona: partner.zona_wisata || null,
+      kualifikasi_standar: partner.kualifikasi_standar,
+      kapasitas_maksimal: partner.kapasitas_maksimal,
+      harga_modal_satuan: partner.harga_modal_satuan,
+      syarat_minimum_order: partner.syarat_minimum_order,
+      waktu_tempuh_ke_wisata_menit: partner.waktu_tempuh_ke_wisata_menit,
+      latitude: partner.titik_koordinat?.lat || -7.7956,
+      longitude: partner.titik_koordinat?.lng || 110.3695,
+      status_surat_sehat: partner.status_surat_sehat ?? false,
+      status_aktif: partner.status_aktif,
+      nomor_kontak: partner.contact,
+      rating: partner.rating,
+    }));
+
+    const { error } = await supabaseServer.from("tbl_mitra_vendor").upsert(rows);
     return !error;
   } catch {
     return false;
@@ -144,10 +204,10 @@ export async function saveDbPartner(partner: PartnerItem): Promise<boolean> {
 }
 
 export async function deleteDbPartner(id: string): Promise<boolean> {
-  if (!isSupabaseConfigured()) return false;
+  if (!isSupabaseServerConfigured() || !supabaseServer) return false;
 
   try {
-    const { error } = await supabase.from("tbl_mitra_vendor").delete().eq("id_mitra", id);
+    const { error } = await supabaseServer.from("tbl_mitra_vendor").delete().eq("id_mitra", id);
     return !error;
   } catch {
     return false;
@@ -159,12 +219,12 @@ export async function deleteDbPartner(id: string): Promise<boolean> {
 // ==============================================================================
 
 export async function getDbZones(): Promise<ZoneItem[]> {
-  if (!isSupabaseConfigured()) {
+  if (!isSupabaseServerConfigured() || !supabaseServer) {
     return INITIAL_ZONES;
   }
 
   try {
-    const { data, error } = await supabase
+    const { data, error } = await supabaseServer
       .from("tbl_zona_wisata")
       .select("*")
       .order("waktu_dibuat", { ascending: false });
@@ -192,7 +252,7 @@ export async function getDbZones(): Promise<ZoneItem[]> {
 }
 
 export async function saveDbZone(zone: ZoneItem): Promise<boolean> {
-  if (!isSupabaseConfigured()) return false;
+  if (!isSupabaseServerConfigured() || !supabaseServer) return false;
 
   try {
     const row = {
@@ -207,7 +267,45 @@ export async function saveDbZone(zone: ZoneItem): Promise<boolean> {
       deskripsi: zone.description,
     };
 
-    const { error } = await supabase.from("tbl_zona_wisata").upsert(row);
+    const { error } = await supabaseServer.from("tbl_zona_wisata").upsert(row);
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+export async function saveDbZonesBulk(zones: ZoneItem[]): Promise<boolean> {
+  if (!isSupabaseServerConfigured() || !supabaseServer) return false;
+
+  try {
+    const { data: existingRows } = await supabaseServer
+      .from("tbl_zona_wisata")
+      .select("id_zona");
+
+    const nextIds = new Set(zones.map((z) => z.id));
+    const removedIds = (existingRows || [])
+      .map((r: { id_zona: string }) => r.id_zona)
+      .filter((id) => !nextIds.has(id));
+
+    if (removedIds.length > 0) {
+      await supabaseServer.from("tbl_zona_wisata").delete().in("id_zona", removedIds);
+    }
+
+    if (zones.length === 0) return true;
+
+    const rows = zones.map((zone) => ({
+      id_zona: zone.id,
+      nama_zona: zone.name,
+      kota_destinasi: zone.destinationCity,
+      nama_titik_jangkar: zone.anchorName,
+      latitude: zone.anchorCoordinates?.lat || -7.7956,
+      longitude: zone.anchorCoordinates?.lng || 110.3695,
+      waktu_tempuh_maksimal_menit: zone.maxTransitMinutes,
+      status_aktif: zone.isActive,
+      deskripsi: zone.description || "",
+    }));
+
+    const { error } = await supabaseServer.from("tbl_zona_wisata").upsert(rows);
     return !error;
   } catch {
     return false;
@@ -215,10 +313,10 @@ export async function saveDbZone(zone: ZoneItem): Promise<boolean> {
 }
 
 export async function deleteDbZone(id: string): Promise<boolean> {
-  if (!isSupabaseConfigured()) return false;
+  if (!isSupabaseServerConfigured() || !supabaseServer) return false;
 
   try {
-    const { error } = await supabase.from("tbl_zona_wisata").delete().eq("id_zona", id);
+    const { error } = await supabaseServer.from("tbl_zona_wisata").delete().eq("id_zona", id);
     return !error;
   } catch {
     return false;
@@ -235,6 +333,7 @@ function mapLeadRow(row: Record<string, any>): CustomerLeadItem {
     return {
       ...jsonLead,
       id: jsonLead.id || row.id_pengajuan,
+      userEmail: jsonLead.userEmail || row.email_pemesan || undefined,
       status: (row.status_pengajuan || jsonLead.status || "baru") as CustomerLeadItem["status"],
     };
   }
@@ -243,6 +342,7 @@ function mapLeadRow(row: Record<string, any>): CustomerLeadItem {
     name: row.nama_pemesan,
     institution: row.nama_instansi || undefined,
     phone: row.nomor_whatsapp,
+    userEmail: row.email_pemesan || undefined,
     destination: row.kota_destinasi,
     category: row.kategori_acara,
     pax: row.jumlah_pax,
@@ -252,6 +352,7 @@ function mapLeadRow(row: Record<string, any>): CustomerLeadItem {
     customerBid: Number(row.tawaran_pelanggan || row.estimasi_anggaran),
     bottomLineCost: Number(row.batas_bawah_modal_dss || 0),
     targetMargin: Number(row.margin_keuntungan_target || 15),
+    departureDate: row.tanggal_rencana_keberangkatan || undefined,
     createdAt:
       new Date(row.waktu_diajukan).toLocaleTimeString("id-ID", {
         hour: "2-digit",
@@ -271,6 +372,7 @@ function buildLeadRow(lead: CustomerLeadItem) {
     nama_pemesan: lead.name,
     nama_instansi: lead.institution || null,
     nomor_whatsapp: lead.phone,
+    email_pemesan: lead.userEmail || null,
     kota_destinasi: lead.destination,
     kategori_acara: lead.category,
     jumlah_pax: lead.pax,
@@ -281,19 +383,19 @@ function buildLeadRow(lead: CustomerLeadItem) {
     batas_bawah_modal_dss: lead.bottomLineCost ?? 0,
     margin_keuntungan_target: lead.targetMargin ?? 0,
     status_pengajuan: lead.status || "baru",
+    tanggal_rencana_keberangkatan: lead.departureDate || null,
     catatan_tambahan: lead.notes || null,
     data_lengkap_json: lead,
   };
 }
 
 export async function getDbLeads(): Promise<CustomerLeadItem[]> {
-  if (!isSupabaseConfigured()) {
+  if (!isSupabaseServerConfigured() || !supabaseServer) {
     return INITIAL_LEADS;
   }
 
-  // 1. Query langsung dari tabel relasional utama tbl_pengajuan_paket_mandiri
   try {
-    const { data, error } = await supabase
+    const { data, error } = await supabaseServer
       .from("tbl_pengajuan_paket_mandiri")
       .select("*")
       .order("waktu_diajukan", { ascending: false });
@@ -303,28 +405,17 @@ export async function getDbLeads(): Promise<CustomerLeadItem[]> {
     }
   } catch {}
 
-  // 2. Fallback ke snapshot tbl_konfigurasi_sistem jika tabel relasional belum berisi data
-  try {
-    const rawSnapshot = await getDbSystemConfig("nusatrip_crm_leads");
-    if (rawSnapshot) {
-      const parsed = JSON.parse(rawSnapshot);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed;
-      }
-    }
-  } catch {}
-
   return INITIAL_LEADS;
 }
 
 export async function getDbLeadById(id: string): Promise<CustomerLeadItem | null> {
-  if (!isSupabaseConfigured() || !id.trim()) {
+  if (!isSupabaseServerConfigured() || !supabaseServer || !id.trim()) {
     return null;
   }
 
   const normalizedId = id.trim();
   try {
-    const { data, error } = await supabase
+    const { data, error } = await supabaseServer
       .from("tbl_pengajuan_paket_mandiri")
       .select("*")
       .ilike("id_pengajuan", normalizedId)
@@ -335,12 +426,7 @@ export async function getDbLeadById(id: string): Promise<CustomerLeadItem | null
     }
   } catch {}
 
-  try {
-    const allLeads = await getDbLeads();
-    return allLeads.find((l) => l.id.toLowerCase() === normalizedId.toLowerCase()) || null;
-  } catch {
-    return null;
-  }
+  return null;
 }
 
 export async function getDbLeadsByCustomer(params: {
@@ -362,27 +448,15 @@ export async function getDbLeadsByCustomer(params: {
 }
 
 export async function insertDbLead(lead: CustomerLeadItem): Promise<boolean> {
-  if (!isSupabaseConfigured()) return false;
+  if (!isSupabaseServerConfigured() || !supabaseServer) return false;
 
   try {
     const row = buildLeadRow(lead);
-    const { error } = await supabase.from("tbl_pengajuan_paket_mandiri").upsert(row);
+    const { error } = await supabaseServer.from("tbl_pengajuan_paket_mandiri").upsert(row);
     if (error) {
       console.error("[insertDbLead] Gagal upsert ke tbl_pengajuan_paket_mandiri:", error.message);
       return false;
     }
-
-    // Perbarui juga snapshot terpusat di tbl_konfigurasi_sistem secara best-effort
-    try {
-      const existing = await getDbLeads();
-      const updatedList = [lead, ...existing.filter((item) => item.id !== lead.id)];
-      await saveDbSystemConfig(
-        "nusatrip_crm_leads",
-        JSON.stringify(updatedList),
-        "Snapshot data CRM leads NusaTrip"
-      );
-    } catch {}
-
     return true;
   } catch (err) {
     console.error("[insertDbLead] Exception:", err);
@@ -394,7 +468,7 @@ export async function updateDbLead(
   id: string,
   updates: Partial<CustomerLeadItem>
 ): Promise<CustomerLeadItem | null> {
-  if (!isSupabaseConfigured() || !id.trim()) return null;
+  if (!isSupabaseServerConfigured() || !supabaseServer || !id.trim()) return null;
 
   try {
     const existing = await getDbLeadById(id);
@@ -406,7 +480,7 @@ export async function updateDbLead(
       id: existing.id,
     };
 
-    const { error } = await supabase
+    const { error } = await supabaseServer
       .from("tbl_pengajuan_paket_mandiri")
       .upsert(buildLeadRow(merged));
 
@@ -415,15 +489,6 @@ export async function updateDbLead(
       return null;
     }
 
-    try {
-      const allLeads = await getDbLeads();
-      await saveDbSystemConfig(
-        "nusatrip_crm_leads",
-        JSON.stringify(allLeads),
-        "Snapshot data CRM leads NusaTrip"
-      );
-    } catch {}
-
     return merged;
   } catch {
     return null;
@@ -431,26 +496,17 @@ export async function updateDbLead(
 }
 
 export async function saveDbLeadsBulk(leads: CustomerLeadItem[]): Promise<boolean> {
-  if (!isSupabaseConfigured()) return false;
+  if (!isSupabaseServerConfigured() || !supabaseServer) return false;
 
   try {
-    // 1. Simpan setiap baris ke tbl_pengajuan_paket_mandiri
     if (leads.length > 0) {
       const rows = leads.map(buildLeadRow);
-      const { error } = await supabase.from("tbl_pengajuan_paket_mandiri").upsert(rows);
+      const { error } = await supabaseServer.from("tbl_pengajuan_paket_mandiri").upsert(rows);
       if (error) {
         console.error("[saveDbLeadsBulk] Gagal upsert massal:", error.message);
         return false;
       }
     }
-
-    // 2. Simpan snapshot lengkap ke tbl_konfigurasi_sistem
-    await saveDbSystemConfig(
-      "nusatrip_crm_leads",
-      JSON.stringify(leads),
-      "Snapshot data CRM leads NusaTrip"
-    );
-
     return true;
   } catch {
     return false;
@@ -464,14 +520,13 @@ export async function updateDbLeadStatus(id: string, status: string): Promise<bo
 
 // ==============================================================================
 // 5. REPOSITORI KONFIGURASI SISTEM (tbl_konfigurasi_sistem)
-// Sinkronisasi Kunci API (Google Maps, dsb.) ke seluruh perangkat admin
 // ==============================================================================
 
 export async function getDbSystemConfig(key: string): Promise<string | null> {
-  if (!isSupabaseConfigured()) return null;
+  if (!isSupabaseServerConfigured() || !supabaseServer) return null;
 
   try {
-    const { data, error } = await supabase
+    const { data, error } = await supabaseServer
       .from("tbl_konfigurasi_sistem")
       .select("nilai")
       .eq("kunci", key)
@@ -489,25 +544,24 @@ export async function saveDbSystemConfig(
   value: string,
   description?: string
 ): Promise<boolean> {
-  if (!isSupabaseConfigured()) return false;
+  if (!isSupabaseServerConfigured() || !supabaseServer) return false;
 
   try {
     const desc = description || "Konfigurasi terpadu NusaTrip";
-    const { error } = await supabase.from("tbl_konfigurasi_sistem").upsert({
+    const { error } = await supabaseServer.from("tbl_konfigurasi_sistem").upsert({
       kunci: key,
       nilai: value,
-      deskripsi: desc,
+      keterangan: desc,
       waktu_diperbarui: new Date().toISOString(),
     });
 
     if (!error) return true;
 
-    // Fallback jika migrasi menggunakan kolom `keterangan`
-    if (error.message?.includes("deskripsi")) {
-      const retry = await supabase.from("tbl_konfigurasi_sistem").upsert({
+    if (error.message?.includes("keterangan")) {
+      const retry = await supabaseServer.from("tbl_konfigurasi_sistem").upsert({
         kunci: key,
         nilai: value,
-        keterangan: desc,
+        deskripsi: desc,
         waktu_diperbarui: new Date().toISOString(),
       });
       return !retry.error;

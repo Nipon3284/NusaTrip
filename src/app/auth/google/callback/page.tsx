@@ -2,125 +2,88 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ShieldCheck, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+import { CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import { loginWithGoogle } from "@/lib/data/tour-store";
 
 export default function GoogleAuthCallbackPage() {
   const router = useRouter();
   const [status, setStatus] = useState<"loading" | "success" | "error">("loading");
-  const [message, setMessage] = useState("Memproses otentikasi akun Google...");
+  const [message, setMessage] = useState("Memverifikasi token akun Google di server...");
 
   useEffect(() => {
-    try {
-      // 1. Ekstrak data dari Hash (#access_token=...&id_token=...) atau Query (?token=...)
-      const hash = window.location.hash.substring(1);
-      const params = new URLSearchParams(hash || window.location.search);
+    const verifyAndComplete = async () => {
+      try {
+        const hash = window.location.hash.substring(1);
+        const params = new URLSearchParams(hash || window.location.search);
 
-      const idToken = params.get("id_token");
-      const accessToken = params.get("access_token");
+        const idToken = params.get("id_token") || "";
+        const accessToken = params.get("access_token") || "";
 
-      if (idToken) {
-        // Decode payload JWT
-        const parts = idToken.split(".");
-        if (parts.length >= 2) {
-          const payloadBase64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
-          const jsonPayload = decodeURIComponent(
-            atob(payloadBase64)
-              .split("")
-              .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
-              .join("")
-          );
-          const userData = JSON.parse(jsonPayload);
-
-          const email = userData.email || "";
-          const name = userData.name || userData.given_name || email.split("@")[0];
-          const photoUrl = userData.picture || "";
-          const googleId = userData.sub || `goog_${Date.now()}`;
-
-          // Kirim pesan ke parent window jika dibuka via popup
-          if (window.opener && !window.opener.closed) {
-            window.opener.postMessage(
-              {
-                type: "GOOGLE_AUTH_SUCCESS",
-                payload: {
-                  email,
-                  name,
-                  photoUrl,
-                  googleId,
-                },
-              },
-              window.location.origin
-            );
-            setStatus("success");
-            setMessage("Login berhasil! Menutup jendela...");
-            setTimeout(() => {
-              window.close();
-            }, 600);
-            return;
-          }
-
-          // Fallback jika dibuka di tab/jendela yang sama
-          loginWithGoogle({
-            email,
-            name,
-            photoUrl,
-            googleId,
-            isProfileComplete: false,
-          });
-
-          setStatus("success");
-          setMessage("Login berhasil! Mengalihkan ke Dasbor Pelanggan...");
-          setTimeout(() => {
-            router.push("/pelanggan");
-          }, 800);
+        if (!idToken && !accessToken) {
+          setStatus("error");
+          setMessage("Token otentikasi Google tidak ditemukan.");
           return;
         }
+
+        // Verifikasi token di sisi server & terbitkan HttpOnly cookie sesi pelanggan
+        const res = await fetch("/api/auth/customer", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ idToken, accessToken }),
+        });
+
+        const data = await res.json();
+        if (!res.ok || !data.success || !data.user) {
+          setStatus("error");
+          setMessage(data.message || "Verifikasi token Google gagal.");
+          return;
+        }
+
+        const verifiedUser = data.user;
+
+        if (window.opener && !window.opener.closed) {
+          window.opener.postMessage(
+            {
+              type: "GOOGLE_AUTH_SUCCESS",
+              payload: {
+                email: verifiedUser.email,
+                name: verifiedUser.name,
+                photoUrl: verifiedUser.photoUrl,
+                googleId: verifiedUser.googleId,
+                uid: verifiedUser.id,
+              },
+            },
+            window.location.origin
+          );
+          setStatus("success");
+          setMessage("Verifikasi berhasil! Menutup jendela...");
+          setTimeout(() => {
+            window.close();
+          }, 600);
+          return;
+        }
+
+        loginWithGoogle({
+          email: verifiedUser.email,
+          name: verifiedUser.name,
+          photoUrl: verifiedUser.photoUrl,
+          googleId: verifiedUser.googleId,
+          uid: verifiedUser.id,
+          isProfileComplete: false,
+        });
+
+        setStatus("success");
+        setMessage("Verifikasi berhasil! Mengalihkan ke Dasbor Pelanggan...");
+        setTimeout(() => {
+          router.push("/pelanggan");
+        }, 800);
+      } catch {
+        setStatus("error");
+        setMessage("Terjadi kesalahan saat memverifikasi otentikasi Google.");
       }
+    };
 
-      // Jika hanya menerima access token, ambil profile via Google UserInfo API
-      if (accessToken) {
-        fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
-          headers: { Authorization: `Bearer ${accessToken}` },
-        })
-          .then((res) => res.json())
-          .then((profile) => {
-            const email = profile.email || "";
-            const name = profile.name || profile.given_name || email.split("@")[0];
-            const photoUrl = profile.picture || "";
-            const googleId = profile.sub || `goog_${Date.now()}`;
-
-            if (window.opener && !window.opener.closed) {
-              window.opener.postMessage(
-                {
-                  type: "GOOGLE_AUTH_SUCCESS",
-                  payload: { email, name, photoUrl, googleId },
-                },
-                window.location.origin
-              );
-              setStatus("success");
-              setTimeout(() => window.close(), 600);
-              return;
-            }
-
-            loginWithGoogle({ email, name, photoUrl, googleId, isProfileComplete: false });
-            setStatus("success");
-            setTimeout(() => router.push("/pelanggan"), 800);
-          })
-          .catch(() => {
-            setStatus("error");
-            setMessage("Gagal memverifikasi profil Google");
-          });
-        return;
-      }
-
-      // Jika tidak ada token pada URL
-      setStatus("error");
-      setMessage("Token otentikasi Google tidak ditemukan.");
-    } catch (err: any) {
-      console.error("OAuth callback error:", err);
-      setStatus("error");
-      setMessage("Terjadi kesalahan saat memproses otentikasi Google.");
-    }
+    void verifyAndComplete();
   }, [router]);
 
   return (

@@ -63,6 +63,16 @@ if (typeof window !== "undefined") {
     })
     .catch(() => {});
 
+  fetch("/api/settings/hero", { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d) => {
+      if (d && d.success && d.settings && typeof d.settings === "object") {
+        localStorage.setItem("nusatrip_hero_settings", JSON.stringify(d.settings));
+        emitChange();
+      }
+    })
+    .catch(() => {});
+
   fetch("/api/leads", { cache: "no-store" })
     .then(async (r) => {
       if (r.ok) return r.json();
@@ -77,14 +87,8 @@ if (typeof window !== "undefined") {
       return null;
     })
     .then((d) => {
-      if (d && Array.isArray(d.leads) && d.leads.length > 0) {
-        const current = getLeadsSnapshot();
-        const mergedMap = new Map<string, CustomerLeadItem>();
-        d.leads.forEach((item: CustomerLeadItem) => mergedMap.set(item.id, item));
-        current.forEach((item) => {
-          if (!mergedMap.has(item.id)) mergedMap.set(item.id, item);
-        });
-        saveCustomerLeads(Array.from(mergedMap.values()), false);
+      if (d && Array.isArray(d.leads)) {
+        saveCustomerLeads(d.leads, false);
       }
     })
     .catch(() => {});
@@ -636,6 +640,7 @@ export const logoutCustomer = () => {
   if (typeof window === "undefined") return;
   localStorage.removeItem("nusatrip_customer_auth");
   emitChange();
+  fetch("/api/auth/customer", { method: "DELETE" }).catch(() => {});
 };
 
 // ─── HELPER TRANSAKSI & INTERAKSI CUSTOMER ────────────────────
@@ -884,12 +889,24 @@ export const saveHeroSettings = (settings: HeroBackgroundSettings) => {
   if (typeof window === "undefined") return;
   localStorage.setItem("nusatrip_hero_settings", JSON.stringify(settings));
   emitChange();
+
+  fetch("/api/settings/hero", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(settings),
+  }).catch(() => {});
 };
 
 export const resetHeroSettings = () => {
   if (typeof window === "undefined") return;
   localStorage.removeItem("nusatrip_hero_settings");
   emitChange();
+
+  fetch("/api/settings/hero", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(DEFAULT_HERO_SETTINGS),
+  }).catch(() => {});
 };
 
 export const getHeroGradientCss = (settings: HeroBackgroundSettings): string => {

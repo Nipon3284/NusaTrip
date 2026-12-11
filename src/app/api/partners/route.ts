@@ -1,16 +1,20 @@
 import { NextResponse } from "next/server";
 import { type PartnerItem } from "@/lib/data/tour-data";
 import { checkAdminSession } from "@/lib/auth/session";
-import { getDbPartners, saveDbPartner, deleteDbPartner } from "@/lib/supabase/db";
+import { getDbPartners, saveDbPartner, saveDbPartnersBulk, deleteDbPartner } from "@/lib/supabase/db";
+import { isSupabaseServerConfigured } from "@/lib/supabase/server";
 
 let memoryPartners: PartnerItem[] | null = null;
 
 export async function GET() {
   try {
-    if (!memoryPartners) {
+    if (isSupabaseServerConfigured() || !memoryPartners) {
       memoryPartners = await getDbPartners();
     }
-    return NextResponse.json({ partners: memoryPartners });
+    return NextResponse.json(
+      { partners: memoryPartners },
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   } catch {
     return NextResponse.json({ error: "Gagal memuat data mitra" }, { status: 500 });
   }
@@ -30,6 +34,7 @@ export async function POST(request: Request) {
 
     if (Array.isArray(body)) {
       memoryPartners = body;
+      await saveDbPartnersBulk(body);
       return NextResponse.json({ success: true, count: memoryPartners.length });
     }
 

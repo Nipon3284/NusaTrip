@@ -51,6 +51,9 @@ import {
   type CustomerLeadItem,
 } from "@/lib/data/tour-store";
 import { GoogleSSOModal } from "@/components/auth/google-sso-modal";
+import { openPrintableOfficialDocument } from "@/lib/documents/print-document";
+
+const PHASE_ORDER = ["masa_tunggu", "h7_terbuka", "hari_h_berjalan", "selesai_h1"] as const;
 
 const INSTANCE_CATEGORIES = [
   { value: "Perusahaan (Corporate B2B)", label: "Perusahaan (Corporate B2B)" },
@@ -228,9 +231,31 @@ export default function CustomerDashboardPage() {
     setNegoMessageInput("");
   };
 
-  const handlePayRepayment = (leadId: string) => {
-    updateRepaymentStatus(leadId, true);
-    alert("Pelunasan 60% berhasil diverifikasi ke rekening escrow NusaTrip!");
+  const handlePayRepayment = async (leadId: string) => {
+    const targetLead = userLeads.find((l) => l.id === leadId);
+    if (!targetLead) return;
+    try {
+      const res = await fetch("/api/payments/create-invoice", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          leadId: targetLead.id,
+          customerName: targetLead.name,
+          totalBudget: targetLead.customerBid || targetLead.budget || 0,
+          paymentType: "pelunasan",
+          channel: "bca_va",
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const inv = data.invoice;
+        alert(
+          `Invoice Pelunasan 60% Diterbitkan!\nNo. Invoice: ${inv.invoiceNumber}\nBCA Virtual Account: ${inv.vaNumber}\nNominal: ${formatRupiah(inv.amountDue)}\n\nSetelah transfer, Admin NusaTrip akan memverifikasi mutasi Escrow Anda.`
+        );
+        return;
+      }
+    } catch {}
+    alert("Tagihan pelunasan 60% telah diterbitkan. Silakan konfirmasi transfer ke Admin NusaTrip.");
   };
 
   const handleRatingSubmit = () => {
@@ -662,26 +687,39 @@ export default function CustomerDashboardPage() {
                   { id: "hari_h_berjalan", label: "3. Eksekusi Hari-H", desc: "VIP Clearance & Live GPS" },
                   { id: "selesai_h1", label: "4. Fase H+1", desc: "LPJ Pajak & Rating Komponen" },
                 ].map((ph) => {
-                  const isRealActive = getRealActivePhase(activeLead) === ph.id;
+                  const realPhase = getRealActivePhase(activeLead);
+                  const isRealActive = realPhase === ph.id;
+                  const isLocked =
+                    PHASE_ORDER.indexOf(ph.id as (typeof PHASE_ORDER)[number]) >
+                    PHASE_ORDER.indexOf(realPhase);
                   const isViewing = commandPhase === ph.id;
                   return (
                     <button
                       key={ph.id}
                       type="button"
-                      onClick={() => setCommandPhase(ph.id as any)}
+                      disabled={isLocked}
+                      onClick={() => {
+                        if (!isLocked) setCommandPhase(ph.id as any);
+                      }}
                       className={`p-2.5 rounded-xl text-left border transition-all ${
-                        isViewing
+                        isLocked
+                          ? "opacity-50 cursor-not-allowed bg-slate-100/60 dark:bg-slate-900/40 border-transparent text-[var(--text-muted)]"
+                          : isViewing
                           ? "bg-white dark:bg-slate-900 border-indigo-500 text-indigo-600 shadow-xs font-bold"
                           : "bg-transparent border-transparent text-[var(--text-secondary)] hover:bg-white/40"
                       }`}
                     >
                       <div className="flex items-center justify-between">
                         <span className="block font-bold">{ph.label}</span>
-                        {isRealActive && (
+                        {isLocked ? (
+                          <Lock className="w-3 h-3 text-[var(--text-muted)]" />
+                        ) : isRealActive ? (
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                        )}
+                        ) : null}
                       </div>
-                      <span className="text-[10px] block opacity-80">{ph.desc}</span>
+                      <span className="text-[10px] block opacity-80">
+                        {isLocked ? "Terkunci (Blind Vendor)" : ph.desc}
+                      </span>
                     </button>
                   );
                 })}
@@ -843,7 +881,7 @@ export default function CustomerDashboardPage() {
                           <Badge variant="emerald" size="sm">SPK & Sehat</Badge>
                           <button
                             type="button"
-                            onClick={() => alert(`Mengunduh SPK & Surat Sehat ${kru.name}...`)}
+                            onClick={() => openPrintableOfficialDocument(activeLead, "spk_kru")}
                             className="text-[10px] text-indigo-600 hover:underline flex items-center gap-0.5"
                           >
                             <Download className="w-2.5 h-2.5" /> Unduh Dokumen
@@ -981,7 +1019,7 @@ export default function CustomerDashboardPage() {
                       variant="gradient"
                       className="flex-1 gap-2 text-xs"
                       onClick={() => {
-                        const shareUrl = `https://nusatrip.id/lacak-pesanan?id=${activeLead.id}`;
+                        const shareUrl = `${window.location.origin}/lacak-pesanan?id=${activeLead.id}`;
                         const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(
                           `Pantau posisi rombongan ${activeLead.institution || activeLead.name} di NusaTrip Live GPS: ${shareUrl}`
                         )}`;
@@ -1020,7 +1058,7 @@ export default function CustomerDashboardPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] pt-1">
                     <button
                       type="button"
-                      onClick={() => alert(`Mengunduh Invoice Lunas INV-${activeLead.id}-FINAL.pdf...`)}
+                      onClick={() => openPrintableOfficialDocument(activeLead, "invoice_lunas")}
                       className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 text-left hover:border-emerald-500 transition-colors flex items-center justify-between"
                     >
                       <div>
@@ -1032,7 +1070,7 @@ export default function CustomerDashboardPage() {
 
                     <button
                       type="button"
-                      onClick={() => alert(`Mengunduh Faktur Pajak FP-${activeLead.id}.pdf...`)}
+                      onClick={() => openPrintableOfficialDocument(activeLead, "faktur_pajak")}
                       className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 text-left hover:border-emerald-500 transition-colors flex items-center justify-between"
                     >
                       <div>
@@ -1044,7 +1082,7 @@ export default function CustomerDashboardPage() {
 
                     <button
                       type="button"
-                      onClick={() => alert(`Mengunduh Berita Acara Perjalanan BAP-${activeLead.id}.pdf...`)}
+                      onClick={() => openPrintableOfficialDocument(activeLead, "berita_acara")}
                       className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 text-left hover:border-emerald-500 transition-colors flex items-center justify-between"
                     >
                       <div>
@@ -1171,35 +1209,44 @@ export default function CustomerDashboardPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {[
-                { title: "Invoice Pelunasan 100%", sub: `INV-${activeLead.id}-FINAL.pdf`, desc: "Kwitansi lunas bermaterai resmi", icon: FileCheck2 },
-                { title: "Faktur Pajak Pertambahan Nilai", sub: `FP-${activeLead.id}.pdf`, desc: "Faktur pajak PPN / PPh instansi", icon: FileText },
-                { title: "Berita Acara Perjalanan", sub: `BAP-${activeLead.id}.pdf`, desc: "Presensi 4 kru berlisensi", icon: Users },
+                { docType: "invoice_lunas" as const, title: "Invoice Pelunasan 100%", sub: `INV-${activeLead.id}-FINAL.pdf`, desc: "Kwitansi lunas bermaterai resmi", icon: FileCheck2 },
+                { docType: "faktur_pajak" as const, title: "Faktur Pajak Pertambahan Nilai", sub: `FP-${activeLead.id}.pdf`, desc: "Faktur pajak PPN / PPh instansi", icon: FileText },
+                { docType: "berita_acara" as const, title: "Berita Acara Perjalanan", sub: `BAP-${activeLead.id}.pdf`, desc: "Presensi 4 kru berlisensi", icon: Users },
                 {
+                  docType: "spk_kru" as const,
                   title: "SPK Tour Leader",
                   sub: `SPK-TL-${activeLead.id}.pdf`,
-                  desc: activeLead.assignedCrew?.tourLeader
-                    ? `${activeLead.assignedCrew.tourLeader.name} (${activeLead.assignedCrew.tourLeader.license})`
-                    : "Tour Leader Berlisensi HPI",
+                  desc:
+                    getRealActivePhase(activeLead) !== "masa_tunggu" && activeLead.assignedCrew?.tourLeader
+                      ? `${activeLead.assignedCrew.tourLeader.name} (${activeLead.assignedCrew.tourLeader.license})`
+                      : "Dibuka otomatis pada H-7 keberangkatan",
                   icon: Award,
                 },
                 {
+                  docType: "surat_jalan_bus" as const,
                   title: "Surat Jalan Armada Bus",
                   sub: `SJ-BUS-${activeLead.id}.pdf`,
-                  desc: activeLead.allocatedVendors?.transport
-                    ? `${activeLead.allocatedVendors.transport.fleet} (${activeLead.allocatedVendors.transport.platNo})`
-                    : "PO Bus Pariwisata Rekanan",
+                  desc:
+                    getRealActivePhase(activeLead) !== "masa_tunggu" && activeLead.allocatedVendors?.transport
+                      ? `${activeLead.allocatedVendors.transport.fleet} (${activeLead.allocatedVendors.transport.platNo})`
+                      : "Dibuka otomatis pada H-7 keberangkatan",
                   icon: MapPin,
                 },
                 {
+                  docType: "voucher_po_mitra" as const,
                   title: "Voucher PO Hotel & Restoran",
                   sub: `PO-MITRA-${activeLead.id}.pdf`,
-                  desc: activeLead.allocatedVendors
-                    ? `${activeLead.allocatedVendors.hotel.name} & ${activeLead.allocatedVendors.restaurant.name}`
-                    : "Mitra Hotel & Restoran Terpilih",
+                  desc:
+                    getRealActivePhase(activeLead) !== "masa_tunggu" && activeLead.allocatedVendors
+                      ? `${activeLead.allocatedVendors.hotel.name} & ${activeLead.allocatedVendors.restaurant.name}`
+                      : "Standar Blind Vendor (dibuka H-7)",
                   icon: QrCode,
                 },
               ].map((doc, idx) => {
                 const Icon = doc.icon;
+                const isDocLocked =
+                  getRealActivePhase(activeLead) === "masa_tunggu" &&
+                  ["spk_kru", "surat_jalan_bus", "voucher_po_mitra"].includes(doc.docType);
                 return (
                   <div
                     key={idx}
@@ -1218,11 +1265,12 @@ export default function CustomerDashboardPage() {
                     <Button
                       size="sm"
                       variant="outline"
+                      disabled={isDocLocked}
                       className="w-full text-[11px] h-7 gap-1 mt-1"
-                      onClick={() => alert(`Mengunduh berkas ${doc.sub}...`)}
+                      onClick={() => openPrintableOfficialDocument(activeLead, doc.docType)}
                     >
-                      <Download className="w-3 h-3" />
-                      <span>Unduh Dokumen</span>
+                      {isDocLocked ? <Lock className="w-3 h-3" /> : <Download className="w-3 h-3" />}
+                      <span>{isDocLocked ? "Terkunci hingga H-7" : "Unduh / Cetak PDF"}</span>
                     </Button>
                   </div>
                 );

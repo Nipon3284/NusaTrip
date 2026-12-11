@@ -1,16 +1,20 @@
 import { NextResponse } from "next/server";
 import { type ZoneItem } from "@/lib/data/tour-data";
 import { checkAdminSession } from "@/lib/auth/session";
-import { getDbZones, saveDbZone, deleteDbZone } from "@/lib/supabase/db";
+import { getDbZones, saveDbZone, saveDbZonesBulk, deleteDbZone } from "@/lib/supabase/db";
+import { isSupabaseServerConfigured } from "@/lib/supabase/server";
 
 let memoryZones: ZoneItem[] | null = null;
 
 export async function GET() {
   try {
-    if (!memoryZones) {
+    if (isSupabaseServerConfigured() || !memoryZones) {
       memoryZones = await getDbZones();
     }
-    return NextResponse.json({ zones: memoryZones });
+    return NextResponse.json(
+      { zones: memoryZones },
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   } catch {
     return NextResponse.json({ error: "Gagal memuat data zona" }, { status: 500 });
   }
@@ -30,6 +34,7 @@ export async function POST(request: Request) {
 
     if (Array.isArray(body)) {
       memoryZones = body;
+      await saveDbZonesBulk(body);
       return NextResponse.json({ success: true, count: memoryZones.length });
     }
 

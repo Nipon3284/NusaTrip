@@ -1,11 +1,16 @@
-﻿import { NextResponse } from "next/server";
+﻿import crypto from "crypto";
+import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createSessionToken, verifySessionToken } from "@/lib/auth/session";
 import { checkRateLimit, getClientIp } from "@/lib/security/rate-limiter";
 import { AdminLoginSchema } from "@/lib/security/schemas";
 
-const ADMIN_ID = process.env.ADMIN_ID || "admin";
-const ADMIN_PIN = process.env.ADMIN_PIN || "123456";
+function safeCompare(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
 
 export async function GET() {
   try {
@@ -20,7 +25,6 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    // 1. Proteksi Rate Limiting (Maks 5 percobaan per menit per IP untuk cegah brute-force)
     const clientIp = getClientIp(request);
     const rateCheck = checkRateLimit(`auth:${clientIp}`, { limit: 5, windowMs: 60000 });
     if (!rateCheck.allowed) {
@@ -33,7 +37,18 @@ export async function POST(request: Request) {
       );
     }
 
-    // 2. Validasi Skema Input dengan Zod
+    const adminId =
+      process.env.ADMIN_ID || (process.env.NODE_ENV === "production" ? "" : "admin");
+    const adminPin =
+      process.env.ADMIN_PIN || (process.env.NODE_ENV === "production" ? "" : "123456");
+
+    if (!adminId || !adminPin) {
+      return NextResponse.json(
+        { success: false, message: "Konfigurasi kredensial admin server belum lengkap." },
+        { status: 503 }
+      );
+    }
+
     const rawBody = await request.json();
     const parseResult = AdminLoginSchema.safeParse(rawBody);
     if (!parseResult.success) {
@@ -45,10 +60,9 @@ export async function POST(request: Request) {
 
     const { employeeId, secretPin } = parseResult.data;
 
-    // 3. Verifikasi Kredensial
     if (
-      employeeId.toLowerCase() === ADMIN_ID.toLowerCase() &&
-      secretPin === ADMIN_PIN
+      safeCompare(employeeId.toLowerCase(), adminId.toLowerCase()) &&
+      safeCompare(secretPin, adminPin)
     ) {
       const signedToken = createSessionToken(employeeId);
       const cookieStore = await cookies();
@@ -57,7 +71,7 @@ export async function POST(request: Request) {
         secure: process.env.NODE_ENV === "production",
         sameSite: "lax",
         path: "/",
-        maxAge: 60 * 60 * 12, // 12 jam
+        maxAge: 60 * 60 * 12,
       });
       return NextResponse.json({ success: true, message: "Otorisasi berhasil" });
     }

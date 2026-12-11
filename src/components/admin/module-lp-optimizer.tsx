@@ -112,9 +112,10 @@ function resolveZoneForLead(
 
 interface ModuleLpOptimizerProps {
   onSelectTab?: (tab: AdminTab) => void;
+  initialLeadId?: string;
 }
 
-export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
+export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimizerProps) {
   const partners = usePartners();
   const leads = useCustomerLeads();
   const zones = useZones();
@@ -177,6 +178,15 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
     });
   }, [leads, leadSearchQuery, leadFilterMode]);
 
+  // Sync if Admin clicked "Impor ke DSS" from CRM with a specific leadId
+  useEffect(() => {
+    if (initialLeadId && leads.some((l) => l.id === initialLeadId)) {
+      setSelectedLeadId(initialLeadId);
+      setHasInitialized(true);
+      setHasSolved(false);
+    }
+  }, [initialLeadId, leads]);
+
   // Initial load sync with first available lead
   useEffect(() => {
     if (!hasInitialized) {
@@ -213,7 +223,7 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
   // Maximize Net Profit Margin = Target Revenue - Z
   const lpSolution = useMemo(() => {
     // 1. Hotel Selection: Cheapest hotel that meets or exceeds requested star rating and capacity
-    const eligibleHotels = activePartnersInZone
+    const allStarHotels = activePartnersInZone
       .filter((p) => p.category === "Hotel")
       .filter((p) => {
         if (targetHotelStar === "Bintang 4")
@@ -227,7 +237,12 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
             p.kualifikasi_standar.includes("Bintang 4")
           );
         return true;
-      })
+      });
+
+    const capacityMatchedHotels = allStarHotels.filter(
+      (p) => p.kapasitas_maksimal >= paxCount && p.syarat_minimum_order <= Math.max(1, paxCount)
+    );
+    const eligibleHotels = (capacityMatchedHotels.length > 0 ? capacityMatchedHotels : allStarHotels)
       .sort((a, b) => a.harga_modal_satuan - b.harga_modal_satuan);
 
     const cheapestHotel = eligibleHotels[0] || {
@@ -247,9 +262,9 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
       rating: 4.7,
     };
 
-    // Calculate hotel rooms needed (assume twin sharing 2 pax/kamar) & nights
+    // Calculate hotel rooms needed (assume twin sharing 2 pax/kamar) & nights (0 malam untuk trip 1 hari)
     const roomsNeeded = Math.ceil(paxCount / 2);
-    const nights = Math.max(1, durationDays - 1);
+    const nights = durationDays <= 1 ? 0 : durationDays - 1;
     const totalHotelCost = cheapestHotel.harga_modal_satuan * roomsNeeded * nights;
 
     // Alternative hotel for comparison (highest price in same class to measure optimization savings)
@@ -260,8 +275,13 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
       : totalHotelCost * 1.5;
 
     // 2. Restaurant Selection: Cheapest restaurant in zone with capacity >= pax and transit <= 25 min
-    const eligibleRestos = activePartnersInZone
-      .filter((p) => p.category === "Restoran" && p.waktu_tempuh_ke_wisata_menit <= 25)
+    const allZoneRestos = activePartnersInZone.filter(
+      (p) => p.category === "Restoran" && p.waktu_tempuh_ke_wisata_menit <= 25
+    );
+    const capacityMatchedRestos = allZoneRestos.filter(
+      (p) => p.kapasitas_maksimal >= paxCount && p.syarat_minimum_order <= Math.max(1, paxCount)
+    );
+    const eligibleRestos = (capacityMatchedRestos.length > 0 ? capacityMatchedRestos : allZoneRestos)
       .sort((a, b) => a.harga_modal_satuan - b.harga_modal_satuan);
 
     const cheapestResto = eligibleRestos[0] || {
@@ -462,10 +482,11 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
       },
     };
 
+    // Pesan sistem DSS ke ruang chat pelanggan (aman Blind Vendor: tidak membocorkan Z-Min, margin, atau nama vendor asli)
     const newNegotiationMessage = {
       id: `msg_lp_${Date.now()}`,
       sender: "sistem_dss" as const,
-      message: `Kalkulasi Linear Programming Selesai: Sistem telah mengunci kombinasi mitra paling ekonomis (${cheapestHotel.name}, ${cheapestResto.name}, serta armada ${lpSolution.fleetDescription}) dengan modal dasar Z-Min Rp ${lpSolution.totalLpCost.toLocaleString("id-ID")}. Proyeksi laba bersih Rp ${lpSolution.netProfit.toLocaleString("id-ID")} (${lpSolution.profitMarginPercentage}% margin).`,
+      message: `Evaluasi Optimasi DSS Selesai: Alokasi akomodasi setaraf ${targetHotelStar}, katering prasmanan zona ${selectedZone}, serta armada ${lpSolution.fleetDescription} (${lpSolution.fleetSeats} kursi) telah dikunci secara internal. Identitas resmi mitra akan dibuka otomatis pada H-7 keberangkatan.`,
       proposedBid: targetRevenue,
       timestamp: `${new Date().getHours()}:${String(new Date().getMinutes()).padStart(2, "0")} WIB`,
     };
@@ -502,7 +523,7 @@ export function ModuleLpOptimizer({ onSelectTab }: ModuleLpOptimizerProps) {
       price: Math.round(targetRevenue / (paxCount || 1)),
       badge: "Paling Ekonomis",
       anchorZone: selectedZone,
-      facilityStandard: `${lpSolution.cheapestHotel.name} (${targetHotelStar}) + ${lpSolution.fleetDescription}`,
+      facilityStandard: `Hotel Setaraf ${targetHotelStar} ${selectedZone} + ${lpSolution.fleetDescription}`,
       spots: ["Candi Borobudur & Dagi", "Desa Wisata Balkondes", "Pusat Kerajinan & Kuliner"],
       inclusions: [
         "Akomodasi Hotel",

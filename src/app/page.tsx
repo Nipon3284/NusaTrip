@@ -161,14 +161,14 @@ export default function HomePage() {
   const [isHoveringHero, setIsHoveringHero] = useState(false);
 
   // Active Destination Preset (interactively switchable or auto-cycled)
-  const [activePresetIndex, setActivePresetIndex] = useState(0);
-  const [isAutoPlay, setIsAutoPlay] = useState(true);
+  const [activePresetIndex, setActivePresetIndex] = useState<number | null>(null);
+  const [isAutoPlay, setIsAutoPlay] = useState(false);
 
-  // Auto-play destination cycle every 10s unless user manually clicks
+  // Auto-play destination cycle only if user hasn't configured a custom hero image
   React.useEffect(() => {
     if (!isAutoPlay) return;
     const interval = setInterval(() => {
-      setActivePresetIndex((prev) => (prev + 1) % Math.min(HERO_PRESETS.length, 5));
+      setActivePresetIndex((prev) => ((prev ?? 0) + 1) % Math.min(HERO_PRESETS.length, 5));
     }, 10000);
     return () => clearInterval(interval);
   }, [isAutoPlay]);
@@ -186,7 +186,9 @@ export default function HomePage() {
   };
 
   const activeHeroImage =
-    HERO_PRESETS[activePresetIndex]?.imageUrl || heroSettings.imageUrl;
+    activePresetIndex !== null
+      ? HERO_PRESETS[activePresetIndex]?.imageUrl || heroSettings.imageUrl
+      : heroSettings.imageUrl || HERO_PRESETS[0]?.imageUrl;
 
   const formatRupiah = (val?: number) => {
     if (!val) return "Rp 0";

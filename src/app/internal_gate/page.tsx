@@ -41,7 +41,13 @@ export default function InternalGatePage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [currentTab, setCurrentTab] = useState<AdminTab>("overview");
+  const [selectedLeadForLp, setSelectedLeadForLp] = useState<string | undefined>(undefined);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+
+  const handleSelectAdminTab = (tab: AdminTab, leadId?: string) => {
+    if (leadId) setSelectedLeadForLp(leadId);
+    setCurrentTab(tab);
+  };
 
   useEffect(() => {
     fetch("/api/auth")
@@ -175,7 +181,7 @@ export default function InternalGatePage() {
                   name="employeeId"
                   type="text"
                   required
-                  placeholder="Masukkan admin"
+                  placeholder="Masukkan ID Pegawai"
                   value={employeeId}
                   onChange={(e) => setEmployeeId(e.target.value)}
                   className="w-full h-11 pl-10 pr-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--surface-card)] text-xs focus:ring-2 focus:ring-indigo-500 outline-none"
@@ -194,7 +200,7 @@ export default function InternalGatePage() {
                   name="secretPin"
                   type="password"
                   required
-                  placeholder="Masukkan 123456"
+                  placeholder="Masukkan PIN Otorisasi"
                   value={secretPin}
                   onChange={(e) => setSecretPin(e.target.value)}
                   className="w-full h-11 pl-10 pr-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--surface-card)] text-xs focus:ring-2 focus:ring-indigo-500 outline-none"
@@ -254,10 +260,12 @@ export default function InternalGatePage() {
         </header>
 
         <main className="flex-1 p-5 sm:p-7 lg:p-8 overflow-y-auto">
-          {currentTab === "overview" && <ModuleOverview onSelectTab={setCurrentTab} />}
+          {currentTab === "overview" && <ModuleOverview onSelectTab={handleSelectAdminTab} />}
           {currentTab === "mitra-mapping" && <ModuleMitraMapping />}
-          {currentTab === "lp-optimizer" && <ModuleLpOptimizer onSelectTab={setCurrentTab} />}
-          {currentTab === "leads" && <ModuleLeads onSelectTab={setCurrentTab} />}
+          {currentTab === "lp-optimizer" && (
+            <ModuleLpOptimizer onSelectTab={handleSelectAdminTab} initialLeadId={selectedLeadForLp} />
+          )}
+          {currentTab === "leads" && <ModuleLeads onSelectTab={handleSelectAdminTab} />}
           {currentTab === "payments" && <ModulePayments />}
           {currentTab === "cms-packages" && <ModuleCmsPackages />}
         </main>

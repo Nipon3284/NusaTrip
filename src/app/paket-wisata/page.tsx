@@ -48,8 +48,20 @@ export default function PaketWisataPage() {
   // Checkout Modal State
   const [selectedPkg, setSelectedPkg] = useState<TourPackageItem | null>(null);
   const [catalogPax, setCatalogPax] = useState<number>(30);
+  const [catalogDepartureDate, setCatalogDepartureDate] = useState<string>("");
+
+  React.useEffect(() => {
+    const def = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    setCatalogDepartureDate((prev) => prev || def);
+  }, []);
   const [isCheckingOut, setIsCheckingOut] = useState(false);
   const [checkoutSuccessId, setCheckoutSuccessId] = useState<string | null>(null);
+  const [generatedInvoice, setGeneratedInvoice] = useState<{
+    invoiceNumber: string;
+    vaNumber?: string;
+    amountDue: number;
+    dueDate: string;
+  } | null>(null);
   const [isGoogleModalOpen, setIsGoogleModalOpen] = useState(false);
 
   const formatRupiah = (val?: number) => {
@@ -119,8 +131,35 @@ export default function PaketWisataPage() {
         status: "menunggu_dp",
         userId: customerAuth.id || customerAuth.uid,
         userEmail: customerAuth.email,
+        departureDate: catalogDepartureDate,
         selectedSpots: selectedPkg.spots,
       });
+
+      // Terbitkan Invoice Virtual Account DP 40% via API Pembayaran
+      try {
+        const invRes = await fetch("/api/payments/create-invoice", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            leadId: savedId,
+            customerName: customerAuth.name,
+            totalBudget: totalContract,
+            paymentType: "dp",
+            channel: "bca_va",
+          }),
+        });
+        if (invRes.ok) {
+          const invData = await invRes.json();
+          if (invData.invoice) {
+            setGeneratedInvoice({
+              invoiceNumber: invData.invoice.invoiceNumber,
+              vaNumber: invData.invoice.vaNumber,
+              amountDue: invData.invoice.amountDue,
+              dueDate: invData.invoice.dueDate,
+            });
+          }
+        }
+      } catch {}
 
       setCheckoutSuccessId(savedId);
     } catch (err) {
@@ -326,11 +365,29 @@ export default function PaketWisataPage() {
               <div className="p-6 text-center space-y-3 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl border border-emerald-200">
                 <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
                 <h3 className="font-bold text-sm text-emerald-900 dark:text-emerald-100">
-                  Pesanan Berhasil Dicatat! ID: {checkoutSuccessId}
+                  Tagihan DP 40% Diterbitkan! ID Pesanan: {checkoutSuccessId}
                 </h3>
                 <p className="text-xs text-emerald-800 dark:text-emerald-200">
-                  Pembayaran DP 40% berhasil diverifikasi ke rekening escrow NusaTrip. Anda dapat melacak progres di Dasbor Pelanggan.
+                  Silakan selesaikan transfer DP 40% ke Rekening Escrow Virtual Account di bawah ini dalam 1x24 jam agar Admin dapat mengonfirmasi pesanan Anda.
                 </p>
+                {generatedInvoice && (
+                  <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 text-left space-y-1 text-[11px]">
+                    <div className="flex justify-between">
+                      <span className="text-[var(--text-muted)]">No. Invoice:</span>
+                      <strong className="font-mono">{generatedInvoice.invoiceNumber}</strong>
+                    </div>
+                    {generatedInvoice.vaNumber && (
+                      <div className="flex justify-between">
+                        <span className="text-[var(--text-muted)]">BCA Virtual Account:</span>
+                        <strong className="font-mono text-indigo-600">{generatedInvoice.vaNumber}</strong>
+                      </div>
+                    )}
+                    <div className="flex justify-between">
+                      <span className="text-[var(--text-muted)]">Nominal DP 40%:</span>
+                      <strong className="text-emerald-600">{formatRupiah(generatedInvoice.amountDue)}</strong>
+                    </div>
+                  </div>
+                )}
                 <div className="flex justify-center gap-2 pt-2">
                   <Link href="/pelanggan">
                     <Button size="sm" variant="gradient">
@@ -355,17 +412,30 @@ export default function PaketWisataPage() {
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
-                    Jumlah Peserta (Pax):
-                  </label>
-                  <input
-                    type="number"
-                    min={2}
-                    value={catalogPax}
-                    onChange={(e) => setCatalogPax(Math.max(2, Number(e.target.value)))}
-                    className="w-full h-9 px-3 rounded-lg border border-[var(--border-default)] bg-[var(--surface-card)] text-xs font-bold"
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+                      Jumlah Peserta (Pax):
+                    </label>
+                    <input
+                      type="number"
+                      min={2}
+                      value={catalogPax}
+                      onChange={(e) => setCatalogPax(Math.max(2, Number(e.target.value)))}
+                      className="w-full h-9 px-3 rounded-lg border border-[var(--border-default)] bg-[var(--surface-card)] text-xs font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+                      Tanggal Keberangkatan:
+                    </label>
+                    <input
+                      type="date"
+                      value={catalogDepartureDate}
+                      onChange={(e) => setCatalogDepartureDate(e.target.value)}
+                      className="w-full h-9 px-3 rounded-lg border border-[var(--border-default)] bg-[var(--surface-card)] text-xs font-bold"
+                    />
+                  </div>
                 </div>
 
                 <div className="p-3.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 space-y-1.5">

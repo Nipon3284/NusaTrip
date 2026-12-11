@@ -17,8 +17,14 @@ export interface InvoiceItem {
   paidAt?: string;
 }
 
-const PAYMENT_WEBHOOK_SECRET =
-  process.env.PAYMENT_WEBHOOK_SECRET || "nusatrip_payment_secret_change_in_production";
+function getPaymentWebhookSecret(): string {
+  const envSecret = process.env.PAYMENT_WEBHOOK_SECRET;
+  if (envSecret && envSecret.trim().length >= 16) return envSecret.trim();
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("PAYMENT_WEBHOOK_SECRET wajib dikonfigurasi pada produksi.");
+  }
+  return "nusatrip_dev_only_payment_webhook_secret";
+}
 
 /**
  * Membuat nomor invoice formal enterprise
@@ -30,10 +36,10 @@ export function generateInvoiceNumber(leadId: string): string {
 }
 
 /**
- * Menghitung rincian Down Payment (30%) dan Pelunasan (70%)
+ * Menghitung rincian Down Payment (40%) dan Pelunasan (60%)
  */
 export function calculatePaymentSplits(totalBudget: number) {
-  const dpAmount = Math.round(totalBudget * 0.3);
+  const dpAmount = Math.round(totalBudget * 0.4);
   const repaymentAmount = totalBudget - dpAmount;
   return { dpAmount, repaymentAmount };
 }
@@ -47,16 +53,16 @@ export function verifyPaymentWebhookSignature(
 ): boolean {
   if (!incomingSignature) return false;
 
-  const expectedSignature = crypto
-    .createHmac("sha256", PAYMENT_WEBHOOK_SECRET)
-    .update(payloadString)
-    .digest("hex");
-
   try {
-    return crypto.timingSafeEqual(
-      Buffer.from(incomingSignature),
-      Buffer.from(expectedSignature)
-    );
+    const expectedSignature = crypto
+      .createHmac("sha256", getPaymentWebhookSecret())
+      .update(payloadString)
+      .digest("hex");
+
+    const sigBuf = Buffer.from(incomingSignature);
+    const expBuf = Buffer.from(expectedSignature);
+    if (sigBuf.length !== expBuf.length) return false;
+    return crypto.timingSafeEqual(sigBuf, expBuf);
   } catch {
     return false;
   }

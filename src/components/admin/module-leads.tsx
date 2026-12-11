@@ -36,6 +36,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
+import { CustomSelect } from "@/components/ui/select";
 import {
   useCustomerLeads,
   usePartners,
@@ -44,10 +45,36 @@ import {
   addCustomerLead,
   purgeSimulatedLeads,
   saveCustomerLeads,
+  sendNegotiationMessage,
   type CustomerLeadItem,
   type LeadStatus,
 } from "@/lib/data/tour-store";
+import { openPrintableOfficialDocument } from "@/lib/documents/print-document";
 import type { AdminTab } from "./admin-sidebar";
+
+const MANUAL_DEST_OPTIONS = [
+  { value: "Yogyakarta", label: "Yogyakarta (Borobudur, Prambanan, Malioboro)" },
+  { value: "Bali", label: "Bali (Kuta, Ubud, Pantai Melasti)" },
+  { value: "Lombok", label: "Lombok (Mandalika, Gili Trawangan)" },
+  { value: "Bromo - Malang", label: "Bromo - Malang (Batu, Sunrise Bromo)" },
+  { value: "Bandung", label: "Bandung (Lembang, Ciwidey)" },
+  { value: "Banyuwangi", label: "Banyuwangi (Kawah Ijen, Baluran)" },
+];
+
+const MANUAL_CATEGORY_OPTIONS = [
+  { value: "Company Gathering & Outing", label: "Company Gathering & Outing" },
+  { value: "Study Tour & Kunjungan Edukasi", label: "Study Tour & Kunjungan Edukasi" },
+  { value: "Rapat Kerja / MICE B2B", label: "Rapat Kerja / MICE B2B" },
+  { value: "Family Gathering", label: "Family Gathering / Paguyuban" },
+  { value: "Trip Komunitas Khusus", label: "Trip Komunitas Khusus" },
+];
+
+const MANUAL_HOTEL_OPTIONS = [
+  { value: "Bintang 2", label: "Bintang 2" },
+  { value: "Bintang 3", label: "Bintang 3" },
+  { value: "Bintang 4", label: "Bintang 4" },
+  { value: "Resort / Villa", label: "Resort / Villa" },
+];
 
 const STATUS_CONFIG: Record<
   LeadStatus,
@@ -61,7 +88,11 @@ const STATUS_CONFIG: Record<
   selesai: { label: "6. Trip Selesai", badgeVariant: "neutral" },
 };
 
-export function ModuleLeads({ onSelectTab }: { onSelectTab: (tab: AdminTab) => void }) {
+export function ModuleLeads({
+  onSelectTab,
+}: {
+  onSelectTab: (tab: AdminTab, leadId?: string) => void;
+}) {
   const leads = useCustomerLeads();
   const partners = usePartners();
   const [activeFilter, setActiveFilter] = useState<"semua" | LeadStatus>("semua");
@@ -537,7 +568,7 @@ export function ModuleLeads({ onSelectTab }: { onSelectTab: (tab: AdminTab) => v
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => onSelectTab("lp-optimizer")}
+                    onClick={() => onSelectTab("lp-optimizer", lead.id)}
                     className="text-xs w-full justify-center gap-1 text-[var(--text-secondary)]"
                   >
                     <Cpu className="w-3 h-3 text-indigo-500" />
@@ -619,6 +650,15 @@ export function ModuleLeads({ onSelectTab }: { onSelectTab: (tab: AdminTab) => v
                     onClick={() => handleDirectTransition(selectedLead.id, "final_h7")}
                   >
                     Kunci Final H-7 & Buka Vendor
+                  </Button>
+                )}
+                {selectedLead.status === "final_h7" && (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => handleDirectTransition(selectedLead.id, "selesai")}
+                  >
+                    Tandai Trip Selesai (H+1)
                   </Button>
                 )}
               </div>
@@ -750,8 +790,9 @@ export function ModuleLeads({ onSelectTab }: { onSelectTab: (tab: AdminTab) => v
                   size="sm"
                   variant="outline"
                   onClick={() => {
+                    const targetId = selectedLead.id;
                     setSelectedLead(null);
-                    onSelectTab("lp-optimizer");
+                    onSelectTab("lp-optimizer", targetId);
                   }}
                   className="text-[11px] h-7 shrink-0"
                 >
@@ -864,7 +905,23 @@ export function ModuleLeads({ onSelectTab }: { onSelectTab: (tab: AdminTab) => v
                 onChange={(e) => setCounterText(e.target.value)}
                 className="w-full p-3 text-xs rounded-xl border border-[var(--border-default)] bg-[var(--surface-page)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="primary"
+                  className="h-8 text-xs gap-1.5"
+                  onClick={() => {
+                    if (!counterText.trim()) return;
+                    const bidNum = Number(customBidInput) || selectedLead.customerBid || selectedLead.budget;
+                    sendNegotiationMessage(selectedLead.id, counterText.trim(), bidNum, "admin");
+                    setPurgeSuccessMsg(`Balasan negosiasi berhasil dikirim ke Ruang Nego ${selectedLead.id}.`);
+                    setTimeout(() => setPurgeSuccessMsg(null), 3500);
+                  }}
+                >
+                  <MessageSquare className="w-3 h-3" />
+                  <span>Kirim ke Chat Aplikasi</span>
+                </Button>
                 <a
                   href={getWhatsAppNegotiationUrl(selectedLead, counterText)}
                   target="_blank"
@@ -929,7 +986,7 @@ export function ModuleLeads({ onSelectTab }: { onSelectTab: (tab: AdminTab) => v
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
                   <button
                     type="button"
-                    onClick={() => alert(`Mengunduh SPK Resmi 4 Kru untuk ${selectedLead.id}...`)}
+                    onClick={() => openPrintableOfficialDocument(selectedLead, "spk_kru")}
                     className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-[var(--border-subtle)] text-left hover:border-indigo-500 transition-colors flex items-center justify-between"
                   >
                     <div>
@@ -941,7 +998,7 @@ export function ModuleLeads({ onSelectTab }: { onSelectTab: (tab: AdminTab) => v
 
                   <button
                     type="button"
-                    onClick={() => alert(`Mengunduh Surat Jalan PO Bus untuk ${selectedLead.id}...`)}
+                    onClick={() => openPrintableOfficialDocument(selectedLead, "surat_jalan_bus")}
                     className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-[var(--border-subtle)] text-left hover:border-indigo-500 transition-colors flex items-center justify-between"
                   >
                     <div>
@@ -953,7 +1010,7 @@ export function ModuleLeads({ onSelectTab }: { onSelectTab: (tab: AdminTab) => v
 
                   <button
                     type="button"
-                    onClick={() => alert(`Mengunduh Voucher PO Hotel & Resto untuk ${selectedLead.id}...`)}
+                    onClick={() => openPrintableOfficialDocument(selectedLead, "voucher_po_mitra")}
                     className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-[var(--border-subtle)] text-left hover:border-indigo-500 transition-colors flex items-center justify-between"
                   >
                     <div>
@@ -966,12 +1023,12 @@ export function ModuleLeads({ onSelectTab }: { onSelectTab: (tab: AdminTab) => v
 
                 {/* Web-Beacon Link for Tour Leader */}
                 <div className="p-3 rounded-lg bg-white dark:bg-slate-900 border border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
                     <Radio className="w-4 h-4 text-emerald-600 shrink-0 animate-pulse" />
-                    <div>
+                    <div className="min-w-0">
                       <strong className="text-[var(--text-primary)] block">Tautan Web-Beacon GPS Ponsel Kru TL:</strong>
-                      <span className="text-[10px] text-[var(--text-muted)] font-mono">
-                        https://nusatrip.id/track/{selectedLead.id}?beacon=tl-active
+                      <span className="text-[10px] text-[var(--text-muted)] font-mono block truncate">
+                        {`${typeof window !== "undefined" ? window.location.origin : ""}/track/${selectedLead.id}?beacon=${selectedLead.webBeacon?.token || `wb-${selectedLead.id}`}`}
                       </span>
                     </div>
                   </div>
@@ -979,9 +1036,27 @@ export function ModuleLeads({ onSelectTab }: { onSelectTab: (tab: AdminTab) => v
                     size="sm"
                     variant="outline"
                     className="shrink-0 gap-1 text-[11px] h-7"
-                    onClick={() => {
-                      navigator.clipboard.writeText(`https://nusatrip.id/track/${selectedLead.id}?beacon=tl-active`);
-                      alert("Tautan Web-Beacon GPS berhasil disalin ke clipboard! Kirim ke WhatsApp Tour Leader.");
+                    onClick={async () => {
+                      const token =
+                        selectedLead.webBeacon?.token ||
+                        `wb-${selectedLead.id}-${Math.random().toString(36).slice(2, 10)}`;
+                      if (!selectedLead.webBeacon?.token) {
+                        const nextBeacon = {
+                          token,
+                          isActive: true,
+                          busLat: -7.7956,
+                          busLng: 110.3695,
+                          speedKmh: 0,
+                          lastUpdated: "Siaga",
+                          statusRundown: "Menunggu sinyal GPS Tour Leader",
+                        };
+                        await updateLeadDetails(selectedLead.id, { webBeacon: nextBeacon });
+                        setSelectedLead({ ...selectedLead, webBeacon: nextBeacon });
+                      }
+                      const beaconUrl = `${window.location.origin}/track/${selectedLead.id}?beacon=${token}`;
+                      navigator.clipboard.writeText(beaconUrl);
+                      setPurgeSuccessMsg("Tautan Web-Beacon GPS berhasil disalin ke clipboard!");
+                      setTimeout(() => setPurgeSuccessMsg(null), 3500);
                     }}
                   >
                     <Copy className="w-3 h-3" />
@@ -1063,35 +1138,24 @@ export function ModuleLeads({ onSelectTab }: { onSelectTab: (tab: AdminTab) => v
                 <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1">
                   Destinasi Wisata
                 </label>
-                <select
+                <CustomSelect
                   value={newLeadForm.destination}
-                  onChange={(e) => setNewLeadForm({ ...newLeadForm, destination: e.target.value })}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-[var(--border-default)] bg-[var(--surface-page)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                >
-                  <option value="Yogyakarta">Yogyakarta (Borobudur, Prambanan, Malioboro)</option>
-                  <option value="Bali">Bali (Kuta, Ubud, Nusa Penida)</option>
-                  <option value="Lombok">Lombok (Mandalika, Gili Trawangan)</option>
-                  <option value="Malang & Bromo">Malang & Bromo (Batu, Sunrise Bromo)</option>
-                  <option value="Labuan Bajo">Labuan Bajo (Komodo, Padar Island)</option>
-                  <option value="Bandung">Bandung (Lembang, Ciwidey)</option>
-                </select>
+                  onChange={(val) => setNewLeadForm({ ...newLeadForm, destination: val })}
+                  options={MANUAL_DEST_OPTIONS}
+                  buttonClassName="w-full h-9 text-xs"
+                />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1">
                   Kategori Trip
                 </label>
-                <select
+                <CustomSelect
                   value={newLeadForm.category}
-                  onChange={(e) => setNewLeadForm({ ...newLeadForm, category: e.target.value })}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-[var(--border-default)] bg-[var(--surface-page)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                >
-                  <option value="Company Gathering & Outing">Company Gathering & Outing</option>
-                  <option value="Study Tour & Kunjungan Edukasi">Study Tour & Kunjungan Edukasi</option>
-                  <option value="Rapat Kerja / MICE B2B">Rapat Kerja / MICE B2B</option>
-                  <option value="Family Gathering / Paguyuban">Family Gathering / Paguyuban</option>
-                  <option value="Trip Komunitas Khusus">Trip Komunitas Khusus</option>
-                </select>
+                  onChange={(val) => setNewLeadForm({ ...newLeadForm, category: val })}
+                  options={MANUAL_CATEGORY_OPTIONS}
+                  buttonClassName="w-full h-9 text-xs"
+                />
               </div>
 
               <div className="grid grid-cols-3 gap-2">
@@ -1123,16 +1187,12 @@ export function ModuleLeads({ onSelectTab }: { onSelectTab: (tab: AdminTab) => v
                   <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1">
                     Hotel
                   </label>
-                  <select
+                  <CustomSelect
                     value={newLeadForm.hotel}
-                    onChange={(e) => setNewLeadForm({ ...newLeadForm, hotel: e.target.value })}
-                    className="w-full px-1.5 py-2 text-xs rounded-xl border border-[var(--border-default)] bg-[var(--surface-page)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  >
-                    <option value="Bintang 2">Bintang 2</option>
-                    <option value="Bintang 3">Bintang 3</option>
-                    <option value="Bintang 4">Bintang 4</option>
-                    <option value="Resort / Villa">Resort</option>
-                  </select>
+                    onChange={(val) => setNewLeadForm({ ...newLeadForm, hotel: val })}
+                    options={MANUAL_HOTEL_OPTIONS}
+                    buttonClassName="w-full h-9 text-xs"
+                  />
                 </div>
               </div>
 

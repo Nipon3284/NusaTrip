@@ -2,15 +2,19 @@
 import { type TourPackageItem } from "@/lib/data/tour-data";
 import { checkAdminSession } from "@/lib/auth/session";
 import { getDbPackages, saveDbPackages } from "@/lib/supabase/db";
+import { isSupabaseServerConfigured } from "@/lib/supabase/server";
 
 let memoryPackages: TourPackageItem[] | null = null;
 
 export async function GET() {
   try {
-    if (!memoryPackages) {
+    if (isSupabaseServerConfigured() || !memoryPackages) {
       memoryPackages = await getDbPackages();
     }
-    return NextResponse.json({ packages: memoryPackages });
+    return NextResponse.json(
+      { packages: memoryPackages },
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   } catch {
     return NextResponse.json({ error: "Gagal memuat paket wisata" }, { status: 500 });
   }

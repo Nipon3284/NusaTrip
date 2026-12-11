@@ -43,6 +43,9 @@ import {
   type CustomerLeadItem,
 } from "@/lib/data/tour-store";
 import { GoogleSSOModal } from "@/components/auth/google-sso-modal";
+import { openPrintableOfficialDocument } from "@/lib/documents/print-document";
+
+const PHASE_ORDER = ["masa_tunggu", "h7_terbuka", "hari_h_berjalan", "selesai_h1"] as const;
 
 const getRealActivePhase = (
   lead: CustomerLeadItem
@@ -69,7 +72,17 @@ const getRealActivePhase = (
 function LacakPesananContent() {
   const searchParams = useSearchParams();
   const customerAuth = useCustomerAuth();
-  const leads = useCustomerLeads();
+  const allLeads = useCustomerLeads();
+  const leads = React.useMemo(() => {
+    if (!customerAuth) return [];
+    const authEmail = (customerAuth.email || "").toLowerCase().trim();
+    const authId = (customerAuth.id || customerAuth.uid || "").toLowerCase().trim();
+    return allLeads.filter((l) => {
+      const le = (l.userEmail || "").toLowerCase().trim();
+      const lu = (l.userId || "").toLowerCase().trim();
+      return Boolean((le && authEmail && le === authEmail) || (lu && authId && lu === authId));
+    });
+  }, [allLeads, customerAuth]);
   const [lookupOrderId, setLookupOrderId] = useState("");
   const [searchedLead, setSearchedLead] = useState<CustomerLeadItem | null>(null);
   const [lookupError, setLookupError] = useState("");
@@ -157,11 +170,30 @@ function LacakPesananContent() {
     setTimeout(() => setBidSubmitted(false), 3000);
   };
 
-  const handlePayRepayment = () => {
+  const handlePayRepayment = async () => {
     if (!searchedLead) return;
-    updateRepaymentStatus(searchedLead.id, true);
-    setSearchedLead((prev) => (prev ? { ...prev, isRepaymentPaid: true } : null));
-    alert("Pelunasan 60% berhasil diverifikasi! Seluruh dokumen SPK kru dan kartu VIP aktif.");
+    try {
+      const res = await fetch("/api/payments/create-invoice", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          leadId: searchedLead.id,
+          customerName: searchedLead.name,
+          totalBudget: searchedLead.customerBid || searchedLead.budget || 0,
+          paymentType: "pelunasan",
+          channel: "bca_va",
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const inv = data.invoice;
+        alert(
+          `Invoice Pelunasan 60% Diterbitkan!\nNo. Invoice: ${inv.invoiceNumber}\nBCA Virtual Account: ${inv.vaNumber}\nNominal: ${formatRupiah(inv.amountDue)}\n\nSetelah transfer, Admin NusaTrip akan memverifikasi mutasi Escrow Anda.`
+        );
+        return;
+      }
+    } catch {}
+    alert("Tagihan pelunasan 60% telah diterbitkan. Silakan konfirmasi transfer ke Admin NusaTrip.");
   };
 
   const handleSendComponentRating = () => {
@@ -284,26 +316,39 @@ function LacakPesananContent() {
                 { id: "hari_h_berjalan", label: "3. Eksekusi Hari-H", desc: "VIP Clear & Live GPS" },
                 { id: "selesai_h1", label: "4. Fase H+1", desc: "LPJ & Rating Komponen" },
               ].map((ph) => {
-                const isRealActive = getRealActivePhase(searchedLead) === ph.id;
+                const realPhase = getRealActivePhase(searchedLead);
+                const isRealActive = realPhase === ph.id;
+                const isLocked =
+                  PHASE_ORDER.indexOf(ph.id as (typeof PHASE_ORDER)[number]) >
+                  PHASE_ORDER.indexOf(realPhase);
                 const isViewing = activeCommandPhase === ph.id;
                 return (
                   <button
                     key={ph.id}
                     type="button"
-                    onClick={() => setActiveCommandPhase(ph.id as any)}
+                    disabled={isLocked}
+                    onClick={() => {
+                      if (!isLocked) setActiveCommandPhase(ph.id as any);
+                    }}
                     className={`p-2.5 rounded-xl text-left border transition-all ${
-                      isViewing
+                      isLocked
+                        ? "opacity-50 cursor-not-allowed bg-slate-100/60 dark:bg-slate-900/40 border-transparent text-[var(--text-muted)]"
+                        : isViewing
                         ? "bg-white dark:bg-slate-900 border-indigo-500 text-indigo-600 shadow-2xs font-bold"
                         : "bg-transparent border-transparent text-[var(--text-secondary)] hover:bg-white/50"
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <span className="block font-bold">{ph.label}</span>
-                      {isRealActive && (
+                      {isLocked ? (
+                        <Lock className="w-3 h-3 text-[var(--text-muted)]" />
+                      ) : isRealActive ? (
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                      )}
+                      ) : null}
                     </div>
-                    <span className="text-[10px] block opacity-80">{ph.desc}</span>
+                    <span className="text-[10px] block opacity-80">
+                      {isLocked ? "Terkunci (Blind Vendor)" : ph.desc}
+                    </span>
                   </button>
                 );
               })}
@@ -516,7 +561,7 @@ function LacakPesananContent() {
                         <Badge variant="emerald" size="sm">SPK & Sehat</Badge>
                         <button
                           type="button"
-                          onClick={() => alert(`Mengunduh SPK & Surat Sehat ${kru.name}...`)}
+                          onClick={() => openPrintableOfficialDocument(searchedLead, "spk_kru")}
                           className="text-[10px] text-indigo-600 hover:underline flex items-center gap-0.5"
                         >
                           <Download className="w-2.5 h-2.5" /> Unduh Dokumen
@@ -654,7 +699,7 @@ function LacakPesananContent() {
                     variant="gradient"
                     className="flex-1 gap-2 text-xs"
                     onClick={() => {
-                      const shareUrl = `https://nusatrip.id/lacak-pesanan?id=${searchedLead.id}`;
+                      const shareUrl = `${window.location.origin}/lacak-pesanan?id=${searchedLead.id}`;
                       const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(
                         `Pantau posisi rombongan ${searchedLead.institution || searchedLead.name} di NusaTrip Live GPS: ${shareUrl}`
                       )}`;
@@ -687,7 +732,7 @@ function LacakPesananContent() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[11px] pt-1">
                   <button
                     type="button"
-                    onClick={() => alert(`Mengunduh Invoice Lunas INV-${searchedLead.id}-FINAL.pdf...`)}
+                    onClick={() => openPrintableOfficialDocument(searchedLead, "invoice_lunas")}
                     className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 text-left hover:border-emerald-500 transition-colors flex items-center justify-between"
                   >
                     <div>
@@ -699,7 +744,7 @@ function LacakPesananContent() {
 
                   <button
                     type="button"
-                    onClick={() => alert(`Mengunduh Faktur Pajak FP-${searchedLead.id}.pdf...`)}
+                    onClick={() => openPrintableOfficialDocument(searchedLead, "faktur_pajak")}
                     className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 text-left hover:border-emerald-500 transition-colors flex items-center justify-between"
                   >
                     <div>
@@ -711,7 +756,7 @@ function LacakPesananContent() {
 
                   <button
                     type="button"
-                    onClick={() => alert(`Mengunduh Berita Acara Perjalanan BAP-${searchedLead.id}.pdf...`)}
+                    onClick={() => openPrintableOfficialDocument(searchedLead, "berita_acara")}
                     className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 text-left hover:border-emerald-500 transition-colors flex items-center justify-between"
                   >
                     <div>
