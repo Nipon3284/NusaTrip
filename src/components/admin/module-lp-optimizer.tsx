@@ -544,10 +544,10 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
       <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-widest">
+            <span className="text-xs font-bold text-indigo-600 uppercase tracking-widest">
               Core Linear Programming &bull; Maksimasi Laba
             </span>
-            <span className="text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 px-2 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-800">
+            <span className="text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full border border-indigo-200">
               Optimal Vendor Bundle
             </span>
           </div>
@@ -586,7 +586,7 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
                 Pilih pesanan masuk untuk dihitung; data pesanan terkunci agar tidak berubah.
               </p>
             </div>
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800 shrink-0">
+            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 shrink-0">
               <Lock className="w-3 h-3" />
               <span>Read-Only</span>
             </span>
@@ -685,8 +685,8 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
                     onClick={() => handleSelectLead(lead.id)}
                     className={`w-full text-left p-3 rounded-xl border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                       isSelected
-                        ? "border-indigo-600 bg-indigo-50/75 dark:bg-indigo-950/45 ring-1 ring-indigo-500/30 shadow-xs"
-                        : "border-[var(--border-subtle)] bg-[var(--surface-page)] hover:border-indigo-300 hover:bg-indigo-50/30 dark:hover:bg-indigo-950/20"
+                        ? "border-indigo-600 bg-indigo-50/75 ring-1 ring-indigo-500/30 shadow-xs"
+                        : "border-[var(--border-subtle)] bg-[var(--surface-page)] hover:border-indigo-300 hover:bg-indigo-50/30"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -700,8 +700,8 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
                         <span
                           className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${
                             hasLpLocked
-                              ? "text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800"
-                              : "text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800"
+                              ? "text-emerald-700 bg-emerald-50 border-emerald-200"
+                              : "text-amber-700 bg-amber-50 border-amber-200"
                           }`}
                         >
                           {hasLpLocked ? "LP Terkunci" : "Belum LP"}
@@ -731,7 +731,7 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
                           ) : null}
                         </p>
                       </div>
-                      <span className="text-xs font-extrabold text-indigo-700 dark:text-indigo-300 shrink-0">
+                      <span className="text-xs font-extrabold text-indigo-700 shrink-0">
                         {formatRupiah(offerValue)}
                       </span>
                     </div>
@@ -796,7 +796,7 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
                   <span className="font-bold text-[var(--text-primary)] block mt-0.5 text-[11px]">
                     {activeSelectedLead.destination}
                   </span>
-                  <span className="text-[10px] text-cyan-700 dark:text-cyan-300 block truncate">
+                  <span className="text-[10px] text-cyan-700 block truncate">
                     {selectedZone}
                   </span>
                 </div>
@@ -822,7 +822,7 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
                       Setara {formatRupiah(Math.round(targetRevenue / (paxCount || 1)))} / pax
                     </span>
                   </div>
-                  <span className="text-sm font-black text-indigo-700 dark:text-indigo-300">
+                  <span className="text-sm font-black text-indigo-700">
                     {formatRupiah(targetRevenue)}
                   </span>
                 </div>
@@ -837,7 +837,7 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
                     {activeSelectedLead.selectedSpots.map((spot, idx) => (
                       <span
                         key={idx}
-                        className="px-2 py-0.5 rounded-md bg-[var(--surface-card)] border border-[var(--border-subtle)] text-indigo-700 dark:text-indigo-300 text-[10px] font-medium"
+                        className="px-2 py-0.5 rounded-md bg-[var(--surface-card)] border border-[var(--border-subtle)] text-indigo-700 text-[10px] font-medium"
                       >
                         {spot}
                       </span>
@@ -852,7 +852,7 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
                 </div>
               )}
 
-              <div className="p-2.5 rounded-lg bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-800/60 text-[11px] text-[var(--text-secondary)] flex items-start gap-2">
+              <div className="p-2.5 rounded-lg bg-indigo-50/60 border border-indigo-200/70 text-[11px] text-[var(--text-secondary)] flex items-start gap-2">
                 <ShieldCheck className="w-3.5 h-3.5 text-indigo-600 shrink-0 mt-0.5" />
                 <span>
                   Memindai <strong>{activePartnersInZone.length}</strong> mitra aktif di {selectedZone} sesuai parameter asli pesanan.
@@ -872,7 +872,7 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
                 Total Modal Vendor (Z)
               </span>
               <div className="mt-2">
-                <div className="text-xl font-extrabold text-indigo-600 dark:text-indigo-400">
+                <div className="text-xl font-extrabold text-indigo-600">
                   {hasSolved ? formatRupiah(lpSolution.totalLpCost) : "Rp 0"}
                 </div>
                 <span className="text-[10px] text-[var(--text-muted)] block mt-0.5">
@@ -882,20 +882,20 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
             </div>
 
             {/* Penghematan vs Baseline */}
-            <div className="p-4 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/40 dark:bg-emerald-950/20 shadow-xs flex flex-col justify-between">
+            <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50/40 shadow-xs flex flex-col justify-between">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider">
+                <span className="text-[11px] font-semibold text-emerald-800 uppercase tracking-wider">
                   Efisiensi Penghematan
                 </span>
-                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 dark:bg-emerald-900/60 px-1.5 py-0.2 rounded">
+                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.2 rounded">
                   {hasSolved ? `-${lpSolution.savingsPercentage}%` : "0%"}
                 </span>
               </div>
               <div className="mt-2">
-                <div className="text-xl font-extrabold text-emerald-600 dark:text-emerald-400">
+                <div className="text-xl font-extrabold text-emerald-600">
                   {hasSolved ? formatRupiah(lpSolution.totalSavings) : "Rp 0"}
                 </div>
-                <span className="text-[10px] text-emerald-700/80 dark:text-emerald-300/80 block mt-0.5">
+                <span className="text-[10px] text-emerald-700/80 block mt-0.5">
                   {hasSolved ? "Terselamatkan vs tarif normal" : "Menunggu kalkulasi LP"}
                 </span>
               </div>
@@ -907,8 +907,8 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
                 !hasSolved
                   ? "border-[var(--border-subtle)] bg-[var(--surface-card)]"
                   : lpSolution.netProfit >= 0
-                  ? "border-indigo-200 dark:border-indigo-800/60 bg-gradient-to-br from-indigo-50/80 to-cyan-50/50 dark:from-indigo-950/40 dark:to-cyan-950/20"
-                  : "border-rose-200 dark:border-rose-800/60 bg-rose-50/50 dark:bg-rose-950/20"
+                  ? "border-indigo-200 bg-gradient-to-br from-indigo-50/80 to-cyan-50/50"
+                  : "border-rose-200 bg-rose-50/50"
               }`}
             >
               <div className="flex items-center justify-between">
@@ -920,8 +920,8 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
                     !hasSolved
                       ? "text-[var(--text-muted)] bg-[var(--surface-page)] border-[var(--border-subtle)]"
                       : lpSolution.netProfit >= 0
-                      ? "text-emerald-600 dark:text-emerald-400 bg-white dark:bg-slate-900 border-indigo-200"
-                      : "text-rose-600 bg-white dark:bg-slate-900 border-rose-200"
+                      ? "text-emerald-600 bg-white border-indigo-200"
+                      : "text-rose-600 bg-white border-rose-200"
                   }`}
                 >
                   {!hasSolved
@@ -937,8 +937,8 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
                     !hasSolved
                       ? "text-[var(--text-muted)]"
                       : lpSolution.netProfit >= 0
-                      ? "text-indigo-700 dark:text-indigo-300"
-                      : "text-rose-600 dark:text-rose-400"
+                      ? "text-indigo-700"
+                      : "text-rose-600"
                   }`}
                 >
                   {hasSolved ? formatRupiah(lpSolution.netProfit) : "Rp 0"}
@@ -956,13 +956,13 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
 
           {/* SENSITIVITY & PROFITABILITY EVALUATION BANNER */}
           {hasSolved && (lpSolution.netProfit >= 0 ? (
-            <div className="p-3.5 rounded-xl border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/50 dark:bg-emerald-950/30 text-xs flex items-start gap-3">
+            <div className="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/50 text-xs flex items-start gap-3">
               <TrendingUp className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
               <div className="space-y-0.5">
-                <span className="font-bold text-emerald-900 dark:text-emerald-200 block">
+                <span className="font-bold text-emerald-900 block">
                   Peluang Keuntungan Tinggi (+{lpSolution.profitMarginPercentage}% Margin):
                 </span>
-                <p className="text-[11px] text-emerald-800 dark:text-emerald-300 leading-relaxed">
+                <p className="text-[11px] text-emerald-800 leading-relaxed">
                   Dengan memilih kombinasi mitra termurah ini, perusahaan mengamankan keuntungan bersih sebesar{" "}
                   <strong>{formatRupiah(lpSolution.netProfit)}</strong> tanpa menurunkan kelas fasilitas (
                   {targetHotelStar}) yang diminta pelanggan{" "}
@@ -971,13 +971,13 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
               </div>
             </div>
           ) : (
-            <div className="p-3.5 rounded-xl border border-rose-200 dark:border-rose-800/70 bg-rose-50/50 dark:bg-rose-950/30 text-xs flex items-start gap-3">
+            <div className="p-3.5 rounded-xl border border-rose-200 bg-rose-50/50 text-xs flex items-start gap-3">
               <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
               <div className="space-y-0.5">
-                <span className="font-bold text-rose-900 dark:text-rose-200 block">
+                <span className="font-bold text-rose-900 block">
                   Peringatan Rugi / Di Bawah Modal (Defisit {formatRupiah(Math.abs(lpSolution.netProfit))}):
                 </span>
-                <p className="text-[11px] text-rose-800 dark:text-rose-300 leading-relaxed">
+                <p className="text-[11px] text-rose-800 leading-relaxed">
                   Plafon tawaran klien ({formatRupiah(targetRevenue)}) tidak mencukupi modal minimum (
                   {formatRupiah(lpSolution.totalLpCost)}). Terapkan Z-Min ini ke pesanan dan berikan Counter-Offer
                   ke klien di Ruang Negosiasi.
@@ -1003,7 +1003,7 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
               <span
                 className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
                   hasSolved
-                    ? "text-emerald-700 bg-emerald-100 dark:bg-emerald-950/60 border-emerald-200"
+                    ? "text-emerald-700 bg-emerald-100 border-emerald-200"
                     : "text-[var(--text-muted)] bg-[var(--surface-page)] border-[var(--border-subtle)]"
                 }`}
               >
@@ -1013,7 +1013,7 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
 
             {!hasSolved ? (
               <div className="p-8 rounded-xl border border-dashed border-[var(--border-default)] bg-[var(--surface-page)] text-center space-y-3">
-                <div className="w-11 h-11 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 flex items-center justify-center mx-auto">
+                <div className="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
                   <Play className="w-5 h-5" />
                 </div>
                 <div className="space-y-1 max-w-md mx-auto">
@@ -1046,7 +1046,7 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
             ) : (
             <div className="space-y-2.5 text-xs">
               {/* 1. Hotel Rekomendasi */}
-              <div className="p-3.5 rounded-xl border border-cyan-200 dark:border-cyan-800/60 bg-cyan-50/30 dark:bg-cyan-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="p-3.5 rounded-xl border border-cyan-200 bg-cyan-50/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-start gap-3">
                   <div className="p-2 rounded-lg bg-cyan-600 text-white shrink-0 mt-0.5">
                     <Hotel className="w-4 h-4" />
@@ -1056,7 +1056,7 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
                       <span className="font-extrabold text-sm text-[var(--text-primary)]">
                         {lpSolution.cheapestHotel.name}
                       </span>
-                      <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-cyan-100 dark:bg-cyan-900/60 text-cyan-800 dark:text-cyan-200">
+                      <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-cyan-100 text-cyan-800">
                         Pilihan Termurah {targetHotelStar}
                       </span>
                     </div>
@@ -1067,7 +1067,7 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
                 </div>
 
                 <div className="text-right shrink-0">
-                  <span className="font-extrabold text-sm text-cyan-700 dark:text-cyan-300 block">
+                  <span className="font-extrabold text-sm text-cyan-700 block">
                     {formatRupiah(lpSolution.totalHotelCost)}
                   </span>
                   <span className="text-[10px] text-emerald-600 font-semibold">
@@ -1077,7 +1077,7 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
               </div>
 
               {/* 2. Restoran Rekomendasi */}
-              <div className="p-3.5 rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/30 dark:bg-amber-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="p-3.5 rounded-xl border border-amber-200 bg-amber-50/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-start gap-3">
                   <div className="p-2 rounded-lg bg-amber-500 text-white shrink-0 mt-0.5">
                     <Utensils className="w-4 h-4" />
@@ -1087,7 +1087,7 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
                       <span className="font-extrabold text-sm text-[var(--text-primary)]">
                         {lpSolution.cheapestResto.name}
                       </span>
-                      <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200">
+                      <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-amber-100 text-amber-800">
                         {lpSolution.cheapestResto.waktu_tempuh_ke_wisata_menit} Menit ke Wisata
                       </span>
                     </div>
@@ -1098,7 +1098,7 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
                 </div>
 
                 <div className="text-right shrink-0">
-                  <span className="font-extrabold text-sm text-amber-700 dark:text-amber-300 block">
+                  <span className="font-extrabold text-sm text-amber-700 block">
                     {formatRupiah(lpSolution.totalRestoCost)}
                   </span>
                   <span className="text-[10px] text-emerald-600 font-semibold">Kapasitas Mencukupi</span>
@@ -1106,7 +1106,7 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
               </div>
 
               {/* 3. Armada Bus Rekomendasi (0 Idle Seats) */}
-              <div className="p-3.5 rounded-xl border border-indigo-200 dark:border-indigo-800/60 bg-indigo-50/30 dark:bg-indigo-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="p-3.5 rounded-xl border border-indigo-200 bg-indigo-50/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-start gap-3">
                   <div className="p-2 rounded-lg bg-indigo-600 text-white shrink-0 mt-0.5">
                     <Bus className="w-4 h-4" />
@@ -1116,7 +1116,7 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
                       <span className="font-extrabold text-sm text-[var(--text-primary)]">
                         {lpSolution.fleetDescription}
                       </span>
-                      <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-indigo-100 dark:bg-indigo-900/60 text-indigo-800 dark:text-indigo-200">
+                      <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-indigo-100 text-indigo-800">
                         0 Kursi Kosong (Efisien)
                       </span>
                     </div>
@@ -1127,7 +1127,7 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
                 </div>
 
                 <div className="text-right shrink-0">
-                  <span className="font-extrabold text-sm text-indigo-700 dark:text-indigo-300 block">
+                  <span className="font-extrabold text-sm text-indigo-700 block">
                     {formatRupiah(lpSolution.totalFleetCost)}
                   </span>
                   <span className="text-[10px] text-emerald-600 font-semibold">Harga Sewa Grosir</span>
@@ -1156,7 +1156,7 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
 
             {/* Success Message Banner for Catalog Save */}
             {saveSuccessMsg && (
-              <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 text-emerald-800 dark:text-emerald-200 text-xs font-semibold flex items-center gap-2">
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-semibold flex items-center gap-2">
                 <Check className="w-4 h-4 text-emerald-600" />
                 <span>{saveSuccessMsg}</span>
               </div>
@@ -1164,7 +1164,7 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
 
             {/* Success Banner for Lead Application */}
             {appliedLeadSuccess && (
-              <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 text-emerald-900 dark:text-emerald-200 text-xs space-y-2">
+              <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 font-bold">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600" />
@@ -1185,7 +1185,7 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
                     </Button>
                   )}
                 </div>
-                <p className="text-[11px] text-emerald-800 dark:text-emerald-300">
+                <p className="text-[11px] text-emerald-800">
                   Modal dasar vendor Z-Min ({formatRupiah(appliedLeadSuccess.modalZ)}) dan alokasi mitra termurah telah dikunci ke pesanan ini. Anda siap melakukan negosiasi harga deal di ruang CRM.
                 </p>
               </div>

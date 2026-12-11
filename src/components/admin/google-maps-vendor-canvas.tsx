@@ -810,7 +810,7 @@ export function GoogleMapsVendorCanvas({
             </div>
             <div className="p-2 rounded-lg bg-[var(--surface-page)] border border-[var(--border-subtle)]">
               <span className="text-[10px] text-[var(--text-muted)] block">Waktu Tempuh</span>
-              <span className="font-bold text-cyan-600 dark:text-cyan-400">
+              <span className="font-bold text-cyan-600">
                 {activePartner.waktu_tempuh_ke_wisata_menit} Menit
               </span>
             </div>
@@ -865,24 +865,24 @@ export function GoogleMapsVendorCanvas({
                 />
               </div>
 
-              <div className="p-2.5 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/30 border border-indigo-200/60 dark:border-indigo-800/60 text-[11px] text-[var(--text-secondary)] flex items-center gap-2">
+              <div className="p-2.5 rounded-xl bg-indigo-50/50 border border-indigo-200/60 text-[11px] text-[var(--text-secondary)] flex items-center gap-2">
                 <Check className="w-4 h-4 text-emerald-500 shrink-0" />
                 <span>Kunci otomatis tersinkronisasi ke seluruh perangkat admin NusaTrip.</span>
               </div>
 
-              <div className="p-3 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/30 border border-indigo-200/60 dark:border-indigo-800/60 text-[11px] text-[var(--text-secondary)] space-y-1">
-                <div className="font-semibold text-indigo-700 dark:text-indigo-300 flex items-center gap-1">
+              <div className="p-3 rounded-xl bg-indigo-50/50 border border-indigo-200/60 text-[11px] text-[var(--text-secondary)] space-y-1">
+                <div className="font-semibold text-indigo-700 flex items-center gap-1">
                   <Key className="w-3.5 h-3.5 text-indigo-500" />
                   <span>Belum punya key? Dapatkan Maps Demo Key:</span>
                 </div>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                <p className="text-[10px] text-slate-500">
                   Buka link di bawah, login akun Google, dan copy key yang muncul:
                 </p>
                 <a
                   href="https://mapsplatform.google.com/maps-demo-key?utm_campaign=gmp_git_agentskills_v1"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline pt-0.5"
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 hover:underline pt-0.5"
                 >
                   <span>Buka Google Maps Demo Key Portal</span>
                   <ExternalLink className="w-3 h-3" />

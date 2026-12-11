@@ -252,7 +252,7 @@ function LacakPesananContent() {
 
       {!searchedLead && !lookupError && (
         <div className="p-8 sm:p-12 rounded-3xl border border-dashed border-[var(--border-default)] bg-[var(--surface-card)] text-center space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 flex items-center justify-center mx-auto">
+          <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
             <Radio className="w-6 h-6 animate-pulse" />
           </div>
           <h3 className="text-base font-bold text-[var(--text-primary)]">
@@ -265,7 +265,7 @@ function LacakPesananContent() {
       )}
 
       {lookupError && (
-        <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 text-xs flex items-center gap-2">
+        <div className="p-4 rounded-xl bg-rose-50 text-rose-800 text-xs flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
           <span>{lookupError}</span>
         </div>
@@ -278,7 +278,7 @@ function LacakPesananContent() {
           <div className="p-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs shadow-xs">
             <div>
               <div className="flex items-center gap-2 mb-1.5">
-                <span className="font-mono font-bold text-xs bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 px-2 py-0.5 rounded border border-indigo-200 dark:border-indigo-800">
+                <span className="font-mono font-bold text-xs bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded border border-indigo-200">
                   {searchedLead.id}
                 </span>
                 <span className="text-xs text-[var(--text-muted)]">
@@ -299,12 +299,12 @@ function LacakPesananContent() {
           </div>
 
           {/* Real-time Timeline Stepper */}
-          <div className="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800/60 border border-[var(--border-subtle)] space-y-2">
+          <div className="p-3 rounded-2xl bg-slate-100 border border-[var(--border-subtle)] space-y-2">
             <div className="flex items-center justify-between text-xs">
               <span className="font-bold text-[var(--text-secondary)]">
                 Progres Tahapan Waktu Perjalanan Riil:
               </span>
-              <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1.5">
+              <span className="text-[11px] text-emerald-600 font-bold flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                 Fase Berjalan: {getRealActivePhase(searchedLead).replace("_", " ").toUpperCase()}
               </span>
@@ -332,9 +332,9 @@ function LacakPesananContent() {
                     }}
                     className={`p-2.5 rounded-xl text-left border transition-all ${
                       isLocked
-                        ? "opacity-50 cursor-not-allowed bg-slate-100/60 dark:bg-slate-900/40 border-transparent text-[var(--text-muted)]"
+                        ? "opacity-50 cursor-not-allowed bg-slate-100/60 border-transparent text-[var(--text-muted)]"
                         : isViewing
-                        ? "bg-white dark:bg-slate-900 border-indigo-500 text-indigo-600 shadow-2xs font-bold"
+                        ? "bg-white border-indigo-500 text-indigo-600 shadow-2xs font-bold"
                         : "bg-transparent border-transparent text-[var(--text-secondary)] hover:bg-white/50"
                     }`}
                   >
@@ -358,9 +358,9 @@ function LacakPesananContent() {
           {/* VIEW 1: FASE MASA TUNGGU */}
           {activeCommandPhase === "masa_tunggu" && (
             <div className="space-y-4">
-              <div className="p-5 rounded-2xl border border-indigo-200 dark:border-indigo-900 bg-indigo-50/50 dark:bg-indigo-950/20 text-xs space-y-3">
+              <div className="p-5 rounded-2xl border border-indigo-200 bg-indigo-50/50 text-xs space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-indigo-900 dark:text-indigo-200 flex items-center gap-1.5">
+                  <span className="font-bold text-indigo-900 flex items-center gap-1.5">
                     <Clock className="w-4 h-4 text-indigo-600" />
                     <span>Status Keuangan & Uang Muka (DP 40%)</span>
                   </span>
@@ -372,19 +372,19 @@ function LacakPesananContent() {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[11px] pt-1">
-                  <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-indigo-100 dark:border-indigo-900">
+                  <div className="p-3 rounded-xl bg-white border border-indigo-100">
                     <span className="text-[10px] text-[var(--text-muted)] block">Total Kontrak Event</span>
-                    <strong className="text-indigo-700 dark:text-indigo-300 text-sm">
+                    <strong className="text-indigo-700 text-sm">
                       {formatRupiah(searchedLead.budget || 0)}
                     </strong>
                   </div>
-                  <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-indigo-100 dark:border-indigo-900">
+                  <div className="p-3 rounded-xl bg-white border border-indigo-100">
                     <span className="text-[10px] text-[var(--text-muted)] block">DP 40% (Escrow Terjamin)</span>
                     <strong className="text-emerald-600 text-sm">
                       {formatRupiah(searchedLead.dpAmount || Math.round((searchedLead.budget || 0) * 0.4))}
                     </strong>
                   </div>
-                  <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-indigo-100 dark:border-indigo-900">
+                  <div className="p-3 rounded-xl bg-white border border-indigo-100">
                     <span className="text-[10px] text-[var(--text-muted)] block">Pelunasan 60% (Jatuh Tempo H-7)</span>
                     <strong className="text-amber-600 text-sm">
                       {formatRupiah(
@@ -396,8 +396,8 @@ function LacakPesananContent() {
               </div>
 
               {searchedLead.status === "negosiasi" && (
-                <div className="p-5 rounded-2xl border border-amber-200 bg-amber-50/50 dark:bg-amber-950/30 text-xs space-y-3">
-                  <div className="flex items-center gap-2 font-bold text-amber-800 dark:text-amber-200">
+                <div className="p-5 rounded-2xl border border-amber-200 bg-amber-50/50 text-xs space-y-3">
+                  <div className="flex items-center gap-2 font-bold text-amber-800">
                     <Receipt className="w-4 h-4" />
                     <span>Ruang Negosiasi Pelanggan NusaTrip</span>
                   </div>
@@ -405,7 +405,7 @@ function LacakPesananContent() {
                     Penawaran awal Anda: <strong>{formatRupiah(searchedLead.budget || 0)}</strong>.
                   </p>
                   {searchedLead.counterOffer && (
-                    <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800">
+                    <div className="p-3 rounded-xl bg-white border border-amber-200">
                       <span className="font-bold text-[11px] text-amber-700 block mb-0.5">
                         Tawaran Penyesuaian dari NusaTrip:
                       </span>
@@ -422,7 +422,7 @@ function LacakPesananContent() {
                         step={500000}
                         value={customerBidInput}
                         onChange={(e) => setCustomerBidInput(Number(e.target.value))}
-                        className="w-full h-10 pl-9 pr-3 rounded-xl border border-[var(--border-default)] bg-white dark:bg-slate-900 text-xs font-bold"
+                        className="w-full h-10 pl-9 pr-3 rounded-xl border border-[var(--border-default)] bg-white text-xs font-bold"
                       />
                     </div>
                     <Button size="md" variant="gradient" onClick={handleSendCustomerCounterBid} className="text-xs shrink-0">
@@ -438,11 +438,11 @@ function LacakPesananContent() {
               )}
 
               <div className="p-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] text-xs space-y-3">
-                <div className="flex items-center gap-2 font-bold text-indigo-700 dark:text-indigo-300">
+                <div className="flex items-center gap-2 font-bold text-indigo-700">
                   <Lock className="w-4 h-4" />
                   <span>Itinerary Sementara & Standar Blind Vendor Terjamin</span>
                 </div>
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-[11px] text-[var(--text-secondary)] space-y-2">
+                <div className="p-3.5 rounded-xl bg-slate-50 text-[11px] text-[var(--text-secondary)] space-y-2">
                   <p><strong>Akomodasi:</strong> Hotel Setaraf {searchedLead.hotel || "Bintang 3"} Zona {searchedLead.destination} (Identitas resmi dibuka H-7)</p>
                   <p><strong>Konsumsi:</strong> Restoran Prasmanan Khas Tradisional (Identitas resmi dibuka H-7)</p>
                   <p><strong>Armada:</strong> Bus Pariwisata Eksekutif {searchedLead.pax} Seat + AC Dingin + Driver Berlisensi</p>
@@ -455,20 +455,20 @@ function LacakPesananContent() {
           {/* VIEW 2: FASE H-7 TERBUKA */}
           {activeCommandPhase === "h7_terbuka" && (
             <div className="space-y-4">
-              <div className="p-5 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/50 dark:bg-emerald-950/20 text-xs space-y-3">
+              <div className="p-5 rounded-2xl border border-emerald-200 bg-emerald-50/50 text-xs space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
+                  <span className="font-bold text-emerald-800 flex items-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                     <span>Identitas Vendor Resmi (Terbuka Penuh H-7)</span>
                   </span>
-                  <span className="text-[10px] bg-emerald-200 dark:bg-emerald-800 text-emerald-800 dark:text-emerald-100 font-mono px-2 py-0.5 rounded font-bold">
+                  <span className="text-[10px] bg-emerald-200 text-emerald-800 font-mono px-2 py-0.5 rounded font-bold">
                     H-7 UNMASKED
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[11px]">
-                  <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-100 dark:border-emerald-900">
-                    <strong className="block text-indigo-700 dark:text-indigo-300">Hotel Terverifikasi:</strong>
+                  <div className="p-3 rounded-xl bg-white border border-emerald-100">
+                    <strong className="block text-indigo-700">Hotel Terverifikasi:</strong>
                     <span>
                       {searchedLead.allocatedVendors?.hotel?.name ||
                         `Hotel Rekanan Setaraf ${searchedLead.hotel || "Bintang 3"}`}
@@ -480,8 +480,8 @@ function LacakPesananContent() {
                       )
                     </p>
                   </div>
-                  <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-100 dark:border-emerald-900">
-                    <strong className="block text-indigo-700 dark:text-indigo-300">Restoran Rekanan:</strong>
+                  <div className="p-3 rounded-xl bg-white border border-emerald-100">
+                    <strong className="block text-indigo-700">Restoran Rekanan:</strong>
                     <span>
                       {searchedLead.allocatedVendors?.restaurant?.name || "RM Prasmanan Mitra Terverifikasi"}
                     </span>
@@ -493,8 +493,8 @@ function LacakPesananContent() {
                         : ""}
                     </p>
                   </div>
-                  <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-100 dark:border-emerald-900">
-                    <strong className="block text-indigo-700 dark:text-indigo-300">Armada Bus Pariwisata:</strong>
+                  <div className="p-3 rounded-xl bg-white border border-emerald-100">
+                    <strong className="block text-indigo-700">Armada Bus Pariwisata:</strong>
                     <span>
                       {searchedLead.allocatedVendors?.transport?.name ||
                         searchedLead.allocatedVendors?.transport?.fleet ||
@@ -505,8 +505,8 @@ function LacakPesananContent() {
                       {searchedLead.allocatedVendors?.transport?.platNo || "Armada Terverifikasi H-7"}
                     </p>
                   </div>
-                  <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-100 dark:border-emerald-900">
-                    <strong className="block text-indigo-700 dark:text-indigo-300">Pusat Oleh-Oleh:</strong>
+                  <div className="p-3 rounded-xl bg-white border border-emerald-100">
+                    <strong className="block text-indigo-700">Pusat Oleh-Oleh:</strong>
                     <span>
                       {searchedLead.allocatedVendors?.souvenir?.name ||
                         `Sentra Oleh-Oleh Khas ${searchedLead.destination}`}
@@ -573,9 +573,9 @@ function LacakPesananContent() {
               </div>
 
               {/* Pelunasan 60% */}
-              <div className="p-4 rounded-2xl border border-amber-200 dark:border-amber-900 bg-amber-50/50 dark:bg-amber-950/20 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="p-4 rounded-2xl border border-amber-200 bg-amber-50/50 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <span className="font-bold text-amber-900 dark:text-amber-200 block">Tagihan Pelunasan 60%:</span>
+                  <span className="font-bold text-amber-900 block">Tagihan Pelunasan 60%:</span>
                   <p className="text-[11px] text-[var(--text-secondary)]">
                     Nominal: <strong>{formatRupiah(searchedLead.repaymentAmount || Math.round((searchedLead.budget || 0) * 0.6))}</strong> &bull; Status:{" "}
                     <span className={searchedLead.isRepaymentPaid ? "font-bold text-emerald-600" : "font-bold text-amber-600"}>
@@ -647,11 +647,11 @@ function LacakPesananContent() {
               </div>
 
               {/* Live Tracking GPS Bus */}
-              <div className="p-4 sm:p-5 rounded-2xl border border-indigo-200 dark:border-indigo-900 bg-indigo-50/40 dark:bg-indigo-950/20 text-xs space-y-3">
+              <div className="p-4 sm:p-5 rounded-2xl border border-indigo-200 bg-indigo-50/40 text-xs space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Radio className={`w-4 h-4 ${searchedLead.webBeacon ? "text-emerald-600 animate-pulse" : "text-slate-400"}`} />
-                    <span className="font-bold text-indigo-950 dark:text-indigo-200">
+                    <span className="font-bold text-indigo-950">
                       Live Tracking GPS Bus (Web-Beacon Real-Time)
                     </span>
                   </div>
@@ -662,7 +662,7 @@ function LacakPesananContent() {
                   )}
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-[var(--border-subtle)] space-y-2">
+                <div className="p-3.5 rounded-xl bg-white border border-[var(--border-subtle)] space-y-2">
                   <div className="flex items-center justify-between text-[11px]">
                     <span className="text-[var(--text-muted)]">Sumber Koordinat:</span>
                     <strong className="text-[var(--text-primary)]">
@@ -686,7 +686,7 @@ function LacakPesananContent() {
                         : "Menunggu transmisi GPS aktif"}
                     </span>
                   </div>
-                  <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 text-[10px] text-[var(--text-secondary)]">
+                  <div className="p-2.5 rounded-lg bg-slate-50 text-[10px] text-[var(--text-secondary)]">
                     <strong>Posisi Terkini:</strong>{" "}
                     {searchedLead.webBeacon?.statusRundown ||
                       "Armada dan kru berada dalam persiapan siaga keberangkatan."}
@@ -717,9 +717,9 @@ function LacakPesananContent() {
           {/* VIEW 4: FASE H+1 PASCA ACARA */}
           {activeCommandPhase === "selesai_h1" && (
             <div className="space-y-4">
-              <div className="p-5 rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/20 text-xs space-y-3">
+              <div className="p-5 rounded-2xl border border-emerald-200 bg-emerald-50/50 text-xs space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-emerald-900 dark:text-emerald-200 flex items-center gap-1.5">
+                  <span className="font-bold text-emerald-900 flex items-center gap-1.5">
                     <FileCheck2 className="w-4 h-4 text-emerald-600" />
                     <span>Laporan Pertanggungjawaban (LPJ) & Pajak Resmi</span>
                   </span>
@@ -733,7 +733,7 @@ function LacakPesananContent() {
                   <button
                     type="button"
                     onClick={() => openPrintableOfficialDocument(searchedLead, "invoice_lunas")}
-                    className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 text-left hover:border-emerald-500 transition-colors flex items-center justify-between"
+                    className="p-3 rounded-xl bg-white border border-emerald-200 text-left hover:border-emerald-500 transition-colors flex items-center justify-between"
                   >
                     <div>
                       <strong className="block text-[var(--text-primary)]">Invoice Lunas</strong>
@@ -745,7 +745,7 @@ function LacakPesananContent() {
                   <button
                     type="button"
                     onClick={() => openPrintableOfficialDocument(searchedLead, "faktur_pajak")}
-                    className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 text-left hover:border-emerald-500 transition-colors flex items-center justify-between"
+                    className="p-3 rounded-xl bg-white border border-emerald-200 text-left hover:border-emerald-500 transition-colors flex items-center justify-between"
                   >
                     <div>
                       <strong className="block text-[var(--text-primary)]">Faktur Pajak</strong>
@@ -757,7 +757,7 @@ function LacakPesananContent() {
                   <button
                     type="button"
                     onClick={() => openPrintableOfficialDocument(searchedLead, "berita_acara")}
-                    className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 text-left hover:border-emerald-500 transition-colors flex items-center justify-between"
+                    className="p-3 rounded-xl bg-white border border-emerald-200 text-left hover:border-emerald-500 transition-colors flex items-center justify-between"
                   >
                     <div>
                       <strong className="block text-[var(--text-primary)]">Berita Acara</strong>
@@ -793,7 +793,7 @@ function LacakPesananContent() {
                             type="button"
                             onClick={() => it.set(s)}
                             className={`w-8 h-8 rounded-lg font-bold text-xs flex items-center justify-center transition-all ${
-                              it.val >= s ? "bg-amber-500 text-white" : "bg-slate-200 dark:bg-slate-800 text-[var(--text-muted)]"
+                              it.val >= s ? "bg-amber-500 text-white" : "bg-slate-200 text-[var(--text-muted)]"
                             }`}
                           >
                             {s}
@@ -848,12 +848,12 @@ export default function LacakPesananPage() {
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
         {!customerAuth ? (
           <div className="max-w-2xl mx-auto py-10 px-4 text-center space-y-6">
-            <div className="w-16 h-16 mx-auto rounded-3xl bg-indigo-50 dark:bg-indigo-950/80 border border-indigo-200 dark:border-indigo-800 text-indigo-600 flex items-center justify-center shadow-sm">
+            <div className="w-16 h-16 mx-auto rounded-3xl bg-indigo-50 border border-indigo-200 text-indigo-600 flex items-center justify-center shadow-sm">
               <Lock className="w-8 h-8" />
             </div>
 
             <div className="space-y-2">
-              <span className="text-[11px] font-bold text-indigo-600 uppercase tracking-widest px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 inline-block">
+              <span className="text-[11px] font-bold text-indigo-600 uppercase tracking-widest px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 inline-block">
                 Akses Terproteksi Khusus Pelanggan
               </span>
               <h1 className="text-2xl sm:text-3xl font-black text-[var(--text-primary)]">
@@ -886,7 +886,7 @@ export default function LacakPesananPage() {
         ) : (
           <>
             <div className="text-center max-w-2xl mx-auto space-y-2">
-              <span className="text-xs font-bold text-indigo-600 uppercase tracking-widest px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 inline-block">
+              <span className="text-xs font-bold text-indigo-600 uppercase tracking-widest px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 inline-block">
                 Pusat Kendali Perjalanan Pelanggan
               </span>
               <h1 className="text-3xl sm:text-4xl font-black text-[var(--text-primary)]">

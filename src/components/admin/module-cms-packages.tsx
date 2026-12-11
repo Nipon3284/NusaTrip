@@ -434,7 +434,7 @@ export function ModuleCmsPackages() {
               >
                 <div>
                   <div className="flex items-start justify-between gap-2 mb-2">
-                    <span className="text-[10px] font-bold text-indigo-600 bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 rounded">
+                    <span className="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">
                       {pkg.destination}
                     </span>
                     {pkg.badge && <Badge variant="brand">{pkg.badge}</Badge>}
@@ -446,7 +446,7 @@ export function ModuleCmsPackages() {
 
                   {/* Blind Vendor Anchors */}
                   <div className="my-2.5 p-2.5 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-subtle)] space-y-1 text-xs">
-                    <div className="flex items-center gap-1.5 text-indigo-700 dark:text-indigo-300 font-semibold">
+                    <div className="flex items-center gap-1.5 text-indigo-700 font-semibold">
                       <MapPin className="w-3.5 h-3.5 shrink-0" />
                       <span>{pkg.anchorZone || "Zona Wisata Terintegrasi"}</span>
                     </div>
@@ -481,7 +481,7 @@ export function ModuleCmsPackages() {
                 <div className="pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between">
                   <div>
                     <span className="text-[10px] text-[var(--text-muted)] block">Mulai dari</span>
-                    <span className="text-sm font-bold text-indigo-700 dark:text-indigo-300">
+                    <span className="text-sm font-bold text-indigo-700">
                       {formatRupiah(pkg.price)}
                     </span>
                   </div>
@@ -554,8 +554,8 @@ export function ModuleCmsPackages() {
             {/* Radar Radius Concentric Rings Canvas */}
             <div className="p-5 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-subtle)] grid grid-cols-1 md:grid-cols-3 gap-4">
               {/* Ring 1: Optimal (<= 15m) */}
-              <div className="p-3.5 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30">
-                <div className="flex items-center justify-between text-xs font-bold text-emerald-800 dark:text-emerald-200 mb-2">
+              <div className="p-3.5 rounded-xl border border-emerald-300 bg-emerald-50/70">
+                <div className="flex items-center justify-between text-xs font-bold text-emerald-800 mb-2">
                   <span>Ring 1: &le; 15 Menit (Sangat Dekat)</span>
                   <Badge variant="success">Optimal</Badge>
                 </div>
@@ -573,8 +573,8 @@ export function ModuleCmsPackages() {
               </div>
 
               {/* Ring 2: Standard (16 - 25m) */}
-              <div className="p-3.5 rounded-xl border border-indigo-300 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/30">
-                <div className="flex items-center justify-between text-xs font-bold text-indigo-800 dark:text-indigo-200 mb-2">
+              <div className="p-3.5 rounded-xl border border-indigo-300 bg-indigo-50/70">
+                <div className="flex items-center justify-between text-xs font-bold text-indigo-800 mb-2">
                   <span>Ring 2: 16 - 25 Menit (Standar Aman)</span>
                   <Badge variant="brand">Batas ILP</Badge>
                 </div>
@@ -592,8 +592,8 @@ export function ModuleCmsPackages() {
               </div>
 
               {/* Ring 3: Warning (> 25m) */}
-              <div className="p-3.5 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30">
-                <div className="flex items-center justify-between text-xs font-bold text-amber-800 dark:text-amber-200 mb-2">
+              <div className="p-3.5 rounded-xl border border-amber-300 bg-amber-50/70">
+                <div className="flex items-center justify-between text-xs font-bold text-amber-800 mb-2">
                   <span>Ring 3: &gt; 25 Menit (Zona Deviasi)</span>
                   <Badge variant="warning">Cadangan</Badge>
                 </div>
@@ -717,7 +717,7 @@ export function ModuleCmsPackages() {
       {mainTab === "hero" && (
         <div className="space-y-6">
           {/* Header Info Banner */}
-          <div className="p-4 sm:p-5 rounded-2xl border border-indigo-200 dark:border-indigo-800 bg-gradient-to-r from-indigo-50/80 via-white to-purple-50/60 dark:from-indigo-950/40 dark:via-slate-900 dark:to-purple-950/20 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="p-4 sm:p-5 rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50/80 via-white to-purple-50/60 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
                 <span className="font-extrabold text-sm sm:text-base text-[var(--text-primary)]">
@@ -731,7 +731,7 @@ export function ModuleCmsPackages() {
             </div>
 
             {heroSaveSuccess && (
-              <div className="px-3.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs font-bold flex items-center gap-1.5 animate-in fade-in duration-200 shrink-0">
+              <div className="px-3.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-1.5 animate-in fade-in duration-200 shrink-0">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                 <span>Pengaturan background berhasil disimpan!</span>
               </div>
@@ -747,10 +747,10 @@ export function ModuleCmsPackages() {
               </span>
               <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
                 draftHero.overlayOpacity >= 75
-                  ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:border-emerald-800"
+                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                   : draftHero.overlayOpacity >= 50
-                  ? "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:border-amber-800"
-                  : "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950 dark:border-rose-800"
+                  ? "bg-amber-50 text-amber-700 border-amber-200"
+                  : "bg-rose-50 text-rose-700 border-rose-200"
               }`}>
                 Opasitas {draftHero.overlayOpacity}% &bull; {draftHero.overlayOpacity >= 75 ? "Kontras Sangat Jelas (Aman)" : draftHero.overlayOpacity >= 50 ? "Kontras Sedang" : "Peringatan: Teks Kurang Kontras"}
               </span>
@@ -959,7 +959,7 @@ export function ModuleCmsPackages() {
                   <label className="font-bold text-[var(--text-primary)]">
                     Tingkat Opasitas Gradasi Overlay:
                   </label>
-                  <strong className="text-sm font-mono text-indigo-600 dark:text-indigo-400">
+                  <strong className="text-sm font-mono text-indigo-600">
                     {draftHero.overlayOpacity}%
                   </strong>
                 </div>
@@ -976,7 +976,7 @@ export function ModuleCmsPackages() {
                       overlayOpacity: Number(e.target.value),
                     }))
                   }
-                  className="w-full accent-indigo-600 cursor-pointer h-2 bg-slate-200 dark:bg-slate-700 rounded-lg"
+                  className="w-full accent-indigo-600 cursor-pointer h-2 bg-slate-200 rounded-lg"
                 />
 
                 <div className="flex items-center justify-between text-[10px] text-[var(--text-muted)]">
@@ -1115,7 +1115,7 @@ export function ModuleCmsPackages() {
                         }
                         className={`p-2 rounded-xl text-[11px] font-semibold border text-center transition-all ${
                           draftHero.gradientDirection === dir.id
-                            ? "bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border-indigo-500 font-bold"
+                            ? "bg-indigo-50 text-indigo-700 border-indigo-500 font-bold"
                             : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--surface-page)]"
                         }`}
                       >
@@ -1150,7 +1150,7 @@ export function ModuleCmsPackages() {
                       }
                       className={`p-2 rounded-xl text-[11px] font-semibold border text-center transition-all ${
                         draftHero.textTheme === "light"
-                          ? "bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border-indigo-500 font-bold"
+                          ? "bg-indigo-50 text-indigo-700 border-indigo-500 font-bold"
                           : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--surface-page)]"
                       }`}
                     >

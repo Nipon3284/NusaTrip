@@ -365,7 +365,7 @@ export function ModuleLeads({
     <div className="space-y-6">
       {/* Purge Notification */}
       {purgeSuccessMsg && (
-        <div className="p-3.5 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 text-xs flex items-center justify-between">
+        <div className="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs flex items-center justify-between">
           <span className="font-semibold flex items-center gap-2">
             <Check className="w-4 h-4 text-emerald-600" />
             {purgeSuccessMsg}
@@ -388,7 +388,7 @@ export function ModuleLeads({
               <SlidersHorizontal className="w-3.5 h-3.5" />
               <span>CRM Pipeline & Ruang Negosiasi DSS</span>
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
               Mode Data Real (Bukan Simulasi)
             </span>
@@ -419,7 +419,7 @@ export function ModuleLeads({
             size="sm"
             variant="outline"
             onClick={handlePurgeSimulated}
-            className="text-xs gap-1.5 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-900 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+            className="text-xs gap-1.5 text-rose-600 border-rose-200 hover:bg-rose-50"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>Bersihkan Data Simulasi</span>
@@ -470,7 +470,7 @@ export function ModuleLeads({
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div className="space-y-2 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs font-mono font-bold text-indigo-600 bg-indigo-50 dark:bg-indigo-950/60 px-2.5 py-0.5 rounded-md">
+                    <span className="text-xs font-mono font-bold text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-md">
                       {lead.id}
                     </span>
                     <h3 className="text-base font-bold text-[var(--text-primary)]">{lead.name}</h3>
@@ -503,7 +503,7 @@ export function ModuleLeads({
                     </div>
                     <div>
                       <span className="text-[var(--text-secondary)] block text-[11px]">Tawaran Klien:</span>
-                      <span className="font-bold text-indigo-700 dark:text-indigo-300">
+                      <span className="font-bold text-indigo-700">
                         {formatRupiah(lead.customerBid || lead.budget)}
                       </span>
                     </div>
@@ -516,26 +516,26 @@ export function ModuleLeads({
                   {/* Secret Admin Margin Indicator Alert */}
                   <div className="pt-2">
                     {statusEval.level === "danger" ? (
-                      <div className="p-2.5 rounded-xl border border-rose-300 dark:border-rose-900 bg-rose-50/90 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 text-xs flex items-center gap-2 animate-pulse">
+                      <div className="p-2.5 rounded-xl border border-rose-300 bg-rose-50/90 text-rose-800 text-xs flex items-center gap-2 animate-pulse">
                         <ShieldAlert className="w-4 h-4 shrink-0 text-rose-600" />
                         <span className="font-bold">{statusEval.label}</span>
-                        <span className="ml-auto font-mono text-[11px] bg-rose-200/80 dark:bg-rose-900 px-2 py-0.5 rounded">
+                        <span className="ml-auto font-mono text-[11px] bg-rose-200/80 px-2 py-0.5 rounded">
                           Rugi {formatRupiah(Math.abs(statusEval.margin))}
                         </span>
                       </div>
                     ) : statusEval.level === "warning" ? (
-                      <div className="p-2.5 rounded-xl border border-amber-300 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 text-xs flex items-center gap-2">
+                      <div className="p-2.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-800 text-xs flex items-center gap-2">
                         <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600" />
                         <span className="font-semibold">{statusEval.label}</span>
-                        <span className="ml-auto font-mono text-[11px] bg-amber-200/80 dark:bg-amber-900 px-2 py-0.5 rounded">
+                        <span className="ml-auto font-mono text-[11px] bg-amber-200/80 px-2 py-0.5 rounded">
                           Margin +{statusEval.percent}% ({formatRupiah(statusEval.margin)})
                         </span>
                       </div>
                     ) : (
-                      <div className="p-2.5 rounded-xl border border-emerald-300 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 text-xs flex items-center gap-2">
+                      <div className="p-2.5 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-800 text-xs flex items-center gap-2">
                         <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-600" />
                         <span className="font-semibold">{statusEval.label}</span>
-                        <span className="ml-auto font-mono text-[11px] bg-emerald-200/80 dark:bg-emerald-900 px-2 py-0.5 rounded font-bold">
+                        <span className="ml-auto font-mono text-[11px] bg-emerald-200/80 px-2 py-0.5 rounded font-bold">
                           Margin Sehat +{statusEval.percent}% ({formatRupiah(statusEval.margin)})
                         </span>
                       </div>
@@ -559,7 +559,7 @@ export function ModuleLeads({
                     href={getWhatsAppNegotiationUrl(lead)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-xs font-semibold hover:bg-emerald-100 transition-colors w-full"
+                    className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-700 text-xs font-semibold hover:bg-emerald-100 transition-colors w-full"
                   >
                     <Phone className="w-3.5 h-3.5" />
                     <span>WhatsApp Klien</span>
@@ -582,7 +582,7 @@ export function ModuleLeads({
 
         {filteredLeads.length === 0 && (
           <div className="p-12 text-center rounded-2xl border border-dashed border-[var(--border-default)] bg-[var(--surface-card)] space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
               <Inbox className="w-6 h-6" />
             </div>
             <div>
@@ -688,9 +688,9 @@ export function ModuleLeads({
 
             {/* Alokasi Mitra & Kru LP Terkunci */}
             {selectedLead.allocatedVendors ? (
-              <div className="p-4 rounded-2xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50/40 dark:bg-emerald-950/20 space-y-3 text-xs">
+              <div className="p-4 rounded-2xl border border-emerald-200 bg-emerald-50/40 space-y-3 text-xs">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-emerald-900 dark:text-emerald-200 flex items-center gap-1.5">
+                  <span className="font-bold text-emerald-900 flex items-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                     <span>Alokasi Mitra &amp; Kru Hasil Rekomendasi LP</span>
                   </span>
@@ -749,7 +749,7 @@ export function ModuleLeads({
                 </div>
 
                 {selectedLead.assignedCrew && (
-                  <div className="pt-2 border-t border-emerald-200/70 dark:border-emerald-900/60 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px]">
+                  <div className="pt-2 border-t border-emerald-200/70 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px]">
                     <div className="p-2 rounded-lg bg-[var(--surface-card)] border border-[var(--border-subtle)]">
                       <span className="text-[var(--text-muted)] block">Tour Leader</span>
                       <strong className="text-[var(--text-primary)] block truncate">
@@ -778,8 +778,8 @@ export function ModuleLeads({
                 )}
               </div>
             ) : (
-              <div className="p-3.5 rounded-xl border border-dashed border-amber-300 dark:border-amber-800 bg-amber-50/40 dark:bg-amber-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                <div className="flex items-center gap-2 text-amber-900 dark:text-amber-200">
+              <div className="p-3.5 rounded-xl border border-dashed border-amber-300 bg-amber-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2 text-amber-900">
                   <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
                   <span>
                     Pesanan ini belum memiliki alokasi mitra hasil <strong>Rekomendasi Paket LP</strong>.
@@ -802,13 +802,13 @@ export function ModuleLeads({
             )}
 
             {/* Secret Admin Shadow Price Box */}
-            <div className="p-4 rounded-2xl border-2 border-indigo-200 dark:border-indigo-900 bg-indigo-50/50 dark:bg-indigo-950/20 space-y-3">
+            <div className="p-4 rounded-2xl border-2 border-indigo-200 bg-indigo-50/50 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300 flex items-center gap-1.5">
+                <span className="text-xs font-bold uppercase tracking-wider text-indigo-700 flex items-center gap-1.5">
                   <DollarSign className="w-4 h-4 text-indigo-600" />
                   <span>Kalkulasi Rahasia Batas Modal DSS (Shadow Price)</span>
                 </span>
-                <span className="text-[10px] font-mono bg-indigo-200/60 dark:bg-indigo-900 px-2 py-0.5 rounded text-indigo-800 dark:text-indigo-200">
+                <span className="text-[10px] font-mono bg-indigo-200/60 px-2 py-0.5 rounded text-indigo-800">
                   Z-Min Floor Protection
                 </span>
               </div>
@@ -830,7 +830,7 @@ export function ModuleLeads({
                     value={customBidInput === 0 ? "" : customBidInput}
                     placeholder="0"
                     onChange={(e) => setCustomBidInput(e.target.value)}
-                    className="w-full mt-1 px-2.5 py-1 text-sm font-bold text-indigo-700 dark:text-indigo-300 rounded-lg border border-[var(--border-default)] bg-[var(--surface-page)] focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                    className="w-full mt-1 px-2.5 py-1 text-sm font-bold text-indigo-700 rounded-lg border border-[var(--border-default)] bg-[var(--surface-page)] focus:outline-none focus:ring-1 focus:ring-indigo-500"
                   />
                   <span className="text-[10px] text-[var(--text-muted)]">Dapat disesuaikan hasil negosiasi</span>
                 </div>
@@ -868,10 +868,10 @@ export function ModuleLeads({
                   <div
                     className={`p-3 rounded-xl text-xs flex items-center justify-between border ${
                       evalRes.level === "danger"
-                        ? "bg-rose-100 dark:bg-rose-950/60 border-rose-300 text-rose-800 dark:text-rose-200"
+                        ? "bg-rose-100 border-rose-300 text-rose-800"
                         : evalRes.level === "warning"
-                        ? "bg-amber-100 dark:bg-amber-950/60 border-amber-300 text-amber-800 dark:text-amber-200"
-                        : "bg-emerald-100 dark:bg-emerald-950/60 border-emerald-300 text-emerald-800 dark:text-emerald-200"
+                        ? "bg-amber-100 border-amber-300 text-amber-800"
+                        : "bg-emerald-100 border-emerald-300 text-emerald-800"
                     }`}
                   >
                     <span className="font-bold flex items-center gap-1.5">
@@ -946,12 +946,12 @@ export function ModuleLeads({
             </div>
 
             {/* Deal Approval & DP Generation */}
-            <div className="p-4 rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50/40 dark:bg-emerald-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h4 className="text-xs font-bold text-emerald-900 dark:text-emerald-200">
+                <h4 className="text-xs font-bold text-emerald-900">
                   Persetujuan Harga & Penerbitan Tagihan DP
                 </h4>
-                <p className="text-[11px] text-emerald-700 dark:text-emerald-300 mt-0.5">
+                <p className="text-[11px] text-emerald-700 mt-0.5">
                   Begitu harga disepakati, kunci status ke <b>&quot;Menunggu DP&quot;</b> untuk menerbitkan invoice DP 40% ({formatRupiah(Math.round((Number(customBidInput) || 0) * 0.4))}).
                 </p>
               </div>
@@ -968,9 +968,9 @@ export function ModuleLeads({
 
             {/* Generator Dokumen H-7 & Web-Beacon Kru Lapangan */}
             {(selectedLead.status === "final_h7" || selectedLead.status === "proses_dss" || selectedLead.status === "selesai") && (
-              <div className="p-4 rounded-xl border border-indigo-200 dark:border-indigo-900 bg-indigo-50/40 dark:bg-indigo-950/20 space-y-3">
+              <div className="p-4 rounded-xl border border-indigo-200 bg-indigo-50/40 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-indigo-900 dark:text-indigo-200 flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-indigo-900 flex items-center gap-1.5">
                     <FileCheck2 className="w-4 h-4 text-indigo-600" />
                     <span>Generator Dokumen H-7 & Tautan Web-Beacon GPS Kru</span>
                   </span>
@@ -987,7 +987,7 @@ export function ModuleLeads({
                   <button
                     type="button"
                     onClick={() => openPrintableOfficialDocument(selectedLead, "spk_kru")}
-                    className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-[var(--border-subtle)] text-left hover:border-indigo-500 transition-colors flex items-center justify-between"
+                    className="p-2.5 rounded-lg bg-white border border-[var(--border-subtle)] text-left hover:border-indigo-500 transition-colors flex items-center justify-between"
                   >
                     <div>
                       <strong className="block text-[var(--text-primary)]">SPK 4 Kru</strong>
@@ -999,7 +999,7 @@ export function ModuleLeads({
                   <button
                     type="button"
                     onClick={() => openPrintableOfficialDocument(selectedLead, "surat_jalan_bus")}
-                    className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-[var(--border-subtle)] text-left hover:border-indigo-500 transition-colors flex items-center justify-between"
+                    className="p-2.5 rounded-lg bg-white border border-[var(--border-subtle)] text-left hover:border-indigo-500 transition-colors flex items-center justify-between"
                   >
                     <div>
                       <strong className="block text-[var(--text-primary)]">Surat Jalan Bus</strong>
@@ -1011,7 +1011,7 @@ export function ModuleLeads({
                   <button
                     type="button"
                     onClick={() => openPrintableOfficialDocument(selectedLead, "voucher_po_mitra")}
-                    className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-[var(--border-subtle)] text-left hover:border-indigo-500 transition-colors flex items-center justify-between"
+                    className="p-2.5 rounded-lg bg-white border border-[var(--border-subtle)] text-left hover:border-indigo-500 transition-colors flex items-center justify-between"
                   >
                     <div>
                       <strong className="block text-[var(--text-primary)]">Voucher PO Mitra</strong>
@@ -1022,7 +1022,7 @@ export function ModuleLeads({
                 </div>
 
                 {/* Web-Beacon Link for Tour Leader */}
-                <div className="p-3 rounded-lg bg-white dark:bg-slate-900 border border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                <div className="p-3 rounded-lg bg-white border border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                   <div className="flex items-center gap-2 min-w-0">
                     <Radio className="w-4 h-4 text-emerald-600 shrink-0 animate-pulse" />
                     <div className="min-w-0">
@@ -1205,7 +1205,7 @@ export function ModuleLeads({
                   step="500000"
                   value={newLeadForm.budget}
                   onChange={(e) => setNewLeadForm({ ...newLeadForm, budget: Number(e.target.value) || 0 })}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-[var(--border-default)] bg-[var(--surface-page)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-indigo-700 dark:text-indigo-300"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-[var(--border-default)] bg-[var(--surface-page)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-indigo-700"
                 />
               </div>
 

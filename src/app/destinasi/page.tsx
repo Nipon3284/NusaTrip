@@ -127,7 +127,7 @@ export default function DestinasiPage() {
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
         {/* Header Title */}
         <div className="text-center max-w-3xl mx-auto space-y-3">
-          <span className="text-xs font-bold text-indigo-600 uppercase tracking-widest px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 inline-block">
+          <span className="text-xs font-bold text-indigo-600 uppercase tracking-widest px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 inline-block">
             Titik Jangkar Pariwisata
           </span>
           <h1 className="text-3xl sm:text-4xl font-black text-[var(--text-primary)]">
@@ -165,7 +165,7 @@ export default function DestinasiPage() {
 
                 {/* Content Details */}
                 <div className="p-5 space-y-3.5 text-xs">
-                  <p className="font-semibold text-indigo-600 dark:text-indigo-400 text-xs">
+                  <p className="font-semibold text-indigo-600 text-xs">
                     {dest.tagline}
                   </p>
 

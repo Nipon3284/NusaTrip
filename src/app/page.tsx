@@ -284,7 +284,7 @@ export default function HomePage() {
                 className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wide transition-colors ${
                   isDark
                     ? "bg-white/10 text-cyan-300 border border-white/20 backdrop-blur-md shadow-sm"
-                    : "bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300"
+                    : "bg-indigo-50 border border-indigo-200 text-indigo-700"
                 }`}
               >
                 <span className="relative flex h-2 w-2 shrink-0">
@@ -338,7 +338,7 @@ export default function HomePage() {
                     className={`gap-2 text-xs sm:text-sm font-bold ${
                       isDark
                         ? "bg-white/10 hover:bg-white/20 text-white border-white/30 backdrop-blur-xs"
-                        : "text-indigo-600 border-indigo-200 dark:border-indigo-800 hover:bg-indigo-50"
+                        : "text-indigo-600 border-indigo-200 hover:bg-indigo-50"
                     }`}
                   >
                     <SlidersHorizontal className={`w-4 h-4 shrink-0 ${isDark ? "text-cyan-300" : "text-indigo-600"}`} />
@@ -354,7 +354,7 @@ export default function HomePage() {
                       className={`gap-2 text-xs sm:text-sm font-bold ${
                         isDark
                           ? "bg-white/10 hover:bg-white/20 text-white border-white/30 backdrop-blur-xs"
-                          : "text-indigo-600 border-indigo-200 dark:border-indigo-800 hover:bg-indigo-50"
+                          : "text-indigo-600 border-indigo-200 hover:bg-indigo-50"
                       }`}
                     >
                       <LayoutDashboard className="w-4 h-4" />
@@ -369,7 +369,7 @@ export default function HomePage() {
                     className={`gap-2 text-xs sm:text-sm font-bold ${
                       isDark
                         ? "bg-white/10 hover:bg-white/20 text-white border-white/30 backdrop-blur-xs"
-                        : "text-indigo-600 border-indigo-200 dark:border-indigo-800 hover:bg-indigo-50"
+                        : "text-indigo-600 border-indigo-200 hover:bg-indigo-50"
                     }`}
                   >
                     <LayoutDashboard className="w-4 h-4" />
@@ -422,7 +422,7 @@ export default function HomePage() {
 
               {/* Interactive Live Panorama Switcher */}
               <div className="pt-5 flex flex-col sm:flex-row items-center justify-center gap-2">
-                <div className="inline-flex items-center gap-1 p-1 rounded-full bg-black/40 dark:bg-black/60 backdrop-blur-md border border-white/20 text-xs shadow-lg">
+                <div className="inline-flex items-center gap-1 p-1 rounded-full bg-black/40 backdrop-blur-md border border-white/20 text-xs shadow-lg">
                   <span className="flex items-center gap-1.5 pl-2.5 pr-1.5 text-slate-200 text-[11px] font-medium">
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                     <span className="hidden sm:inline">Panorama:</span>
@@ -465,11 +465,11 @@ export default function HomePage() {
                   <span>Lacak Pesanan / Command Center Perjalanan</span>
                 </span>
                 {customerAuth ? (
-                  <span className="text-[10px] text-emerald-600 font-semibold bg-emerald-50 dark:bg-emerald-950 px-2 py-0.5 rounded">
+                  <span className="text-[10px] text-emerald-600 font-semibold bg-emerald-50 px-2 py-0.5 rounded">
                     Sesi Pelanggan Aktif
                   </span>
                 ) : (
-                  <span className="text-[10px] text-amber-700 dark:text-amber-300 font-semibold bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-900 px-2 py-0.5 rounded flex items-center gap-1">
+                  <span className="text-[10px] text-amber-700 font-semibold bg-amber-50 border border-amber-200 px-2 py-0.5 rounded flex items-center gap-1">
                     <Lock className="w-3 h-3 text-amber-600" />
                     <span>Khusus Pelanggan Terdaftar</span>
                   </span>
@@ -515,7 +515,7 @@ export default function HomePage() {
         {/* 4 PILAR KEUNGGULAN AGREGATOR */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-10 space-y-2">
-            <span className="text-xs font-bold text-indigo-600 uppercase tracking-widest px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950 border border-indigo-200 dark:border-indigo-800 inline-block">
+            <span className="text-xs font-bold text-indigo-600 uppercase tracking-widest px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 inline-block">
               Keunggulan Arsitektur
             </span>
             <h2 className="text-2xl sm:text-3xl font-black text-[var(--text-primary)]">
@@ -534,7 +534,7 @@ export default function HomePage() {
                   key={idx}
                   className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-6 shadow-xs hover:shadow-xl transition-all duration-300 group hover:-translate-y-1 space-y-3"
                 >
-                  <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-100 dark:border-indigo-800 flex items-center justify-center text-indigo-600 group-hover:scale-110 transition-transform">
+                  <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 group-hover:scale-110 transition-transform">
                     <Icon className="w-6 h-6" />
                   </div>
                   <h3 className="text-base font-bold text-[var(--text-primary)]">{p.title}</h3>
@@ -549,7 +549,7 @@ export default function HomePage() {
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
             <div>
-              <span className="text-xs font-bold text-indigo-600 uppercase tracking-widest px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950 border border-indigo-200 dark:border-indigo-800 inline-block mb-2">
+              <span className="text-xs font-bold text-indigo-600 uppercase tracking-widest px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 inline-block mb-2">
                 Zona Titik Jangkar
               </span>
               <h2 className="text-2xl sm:text-3xl font-black text-[var(--text-primary)]">
@@ -600,7 +600,7 @@ export default function HomePage() {
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
             <div>
-              <span className="text-xs font-bold text-indigo-600 uppercase tracking-widest px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950 border border-indigo-200 dark:border-indigo-800 inline-block mb-2">
+              <span className="text-xs font-bold text-indigo-600 uppercase tracking-widest px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 inline-block mb-2">
                 Pilihan Cepat Ritel
               </span>
               <h2 className="text-2xl sm:text-3xl font-black text-[var(--text-primary)]">
@@ -636,8 +636,8 @@ export default function HomePage() {
                     {pkg.title}
                   </h3>
 
-                  <div className="p-3 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-100 dark:border-indigo-900/60 text-xs space-y-1">
-                    <span className="font-semibold text-indigo-950 dark:text-indigo-200 block">
+                  <div className="p-3 rounded-xl bg-indigo-50/50 border border-indigo-100 text-xs space-y-1">
+                    <span className="font-semibold text-indigo-950 block">
                       {pkg.anchorZone}
                     </span>
                     <p className="text-[11px] text-[var(--text-secondary)]">
@@ -660,7 +660,7 @@ export default function HomePage() {
                 <div className="pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between gap-3">
                   <div>
                     <span className="text-[10px] text-[var(--text-muted)] block">Tarif Mulai Dari:</span>
-                    <strong className="text-base font-black text-indigo-600 dark:text-indigo-400">
+                    <strong className="text-base font-black text-indigo-600">
                       {formatRupiah(pkg.price)}
                     </strong>
                   </div>
@@ -676,9 +676,9 @@ export default function HomePage() {
         </section>
 
         {/* ALUR KERJA AGREGATOR 3 LANGKAH */}
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 bg-slate-50/60 dark:bg-slate-900/40 rounded-3xl border border-[var(--border-subtle)]">
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 bg-slate-50/60 rounded-3xl border border-[var(--border-subtle)]">
           <div className="text-center max-w-2xl mx-auto mb-10 space-y-2">
-            <span className="text-xs font-bold text-indigo-600 uppercase tracking-widest px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950 border border-indigo-200 dark:border-indigo-800 inline-block">
+            <span className="text-xs font-bold text-indigo-600 uppercase tracking-widest px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 inline-block">
               Alur Kerja Sistem
             </span>
             <h2 className="text-2xl sm:text-3xl font-black text-[var(--text-primary)]">
@@ -700,7 +700,7 @@ export default function HomePage() {
                   <span className="text-4xl font-black text-indigo-600/15 absolute right-4 top-4 font-mono">
                     {hw.step}
                   </span>
-                  <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
                     <Icon className="w-5 h-5" />
                   </div>
                   <h3 className="text-base font-bold text-[var(--text-primary)]">{hw.title}</h3>
@@ -714,7 +714,7 @@ export default function HomePage() {
         {/* LAYANAN SPESIALIS EVENT ORGANIZER (EO) */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-10 space-y-2">
-            <span className="text-xs font-bold text-indigo-600 uppercase tracking-widest px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950 border border-indigo-200 dark:border-indigo-800 inline-block">
+            <span className="text-xs font-bold text-indigo-600 uppercase tracking-widest px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 inline-block">
               Kategori Layanan
             </span>
             <h2 className="text-2xl sm:text-3xl font-black text-[var(--text-primary)]">
@@ -733,7 +733,7 @@ export default function HomePage() {
                   key={srv.id}
                   className="p-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] space-y-3 shadow-xs hover:border-indigo-500 transition-colors"
                 >
-                  <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
                     <Icon className="w-5 h-5" />
                   </div>
                   <h3 className="text-sm font-bold text-[var(--text-primary)]">{srv.title}</h3>
@@ -747,7 +747,7 @@ export default function HomePage() {
         {/* FAQ INTERAKTIF */}
         <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-8 space-y-2">
-            <span className="text-xs font-bold text-indigo-600 uppercase tracking-widest px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950 border border-indigo-200 dark:border-indigo-800 inline-block">
+            <span className="text-xs font-bold text-indigo-600 uppercase tracking-widest px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 inline-block">
               Tanya Jawab
             </span>
             <h2 className="text-2xl sm:text-3xl font-black text-[var(--text-primary)]">

@@ -413,10 +413,10 @@ function ModuleMitraMappingContent({
       <div className="p-5 sm:p-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-widest">
+            <span className="text-xs font-bold text-indigo-600 uppercase tracking-widest">
               Sistem Informasi Geografis &bull; Pemetaan Mitra
             </span>
-            <span className="text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
+            <span className="text-[10px] font-semibold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full border border-emerald-200">
               Live GIS Radar
             </span>
           </div>
@@ -456,7 +456,7 @@ function ModuleMitraMappingContent({
             variant="outline"
             size="md"
             onClick={handleOpenZoneModal}
-            className="gap-2 text-xs font-semibold border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 shadow-xs"
+            className="gap-2 text-xs font-semibold border-indigo-200 text-indigo-700 hover:bg-indigo-50 shadow-xs"
           >
             <MapPin className="w-4 h-4 text-indigo-500" />
             <span>Zonasi Wilayah</span>
@@ -488,7 +488,7 @@ function ModuleMitraMappingContent({
                 <h3 className="text-base font-extrabold text-[var(--text-primary)] tracking-tight">
                   Database Mitra & Vendor
                 </h3>
-                <span className="text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 px-2 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-800">
+                <span className="text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full border border-indigo-200">
                   {filteredPartners.length} Mitra
                 </span>
               </div>
@@ -557,7 +557,7 @@ function ModuleMitraMappingContent({
                         onClick={() => setActivePartnerId(item.id)}
                         className={`transition-colors cursor-pointer ${
                           isSelected
-                            ? "bg-indigo-50/60 dark:bg-indigo-950/40"
+                            ? "bg-indigo-50/60"
                             : "hover:bg-[var(--surface-subtle)]/60"
                         }`}
                       >
@@ -587,7 +587,7 @@ function ModuleMitraMappingContent({
                           {item.kapasitas_maksimal} Pax
                         </td>
 
-                        <td className="py-3 px-3 text-right font-extrabold text-indigo-600 dark:text-indigo-400">
+                        <td className="py-3 px-3 text-right font-extrabold text-indigo-600">
                           {formatRupiah(item.harga_modal_satuan)}
                         </td>
 
@@ -598,8 +598,8 @@ function ModuleMitraMappingContent({
                             onClick={() => togglePartnerActive(item.id)}
                             className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full transition-all border ${
                               item.status_aktif
-                                ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100"
-                                : "bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800 hover:bg-rose-100"
+                                ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                                : "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100"
                             }`}
                           >
                             {item.status_aktif ? (
@@ -657,7 +657,7 @@ function ModuleMitraMappingContent({
         >
           <form onSubmit={handleSavePartner} className="space-y-4 text-xs">
             {/* GOOGLE MAPS PLACE PICKER SECTION */}
-            <div className="p-3.5 rounded-xl border border-indigo-200/80 dark:border-indigo-900/80 bg-gradient-to-b from-indigo-50/60 to-indigo-50/20 dark:from-indigo-950/40 dark:to-indigo-950/10">
+            <div className="p-3.5 rounded-xl border border-indigo-200/80 bg-gradient-to-b from-indigo-50/60 to-indigo-50/20">
               <GoogleMapsPlacePicker
                 apiKey={apiKey}
                 currentLat={formLat}
@@ -775,10 +775,10 @@ function ModuleMitraMappingContent({
             <div className="p-3.5 rounded-xl bg-[var(--surface-page)] border border-[var(--border-subtle)] space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold text-[var(--text-primary)] flex items-center gap-1.5">
-                  <Navigation className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                  <Navigation className="w-3.5 h-3.5 text-indigo-600" />
                   <span>Titik Koordinat GIS Terverifikasi</span>
                 </span>
-                <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800">
+                <span className="text-[10px] text-emerald-600 font-semibold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                   Sinkron Otomatis dari Google Maps
                 </span>
               </div>
@@ -893,10 +893,10 @@ function ModuleMitraMappingContent({
             {/* Header Action Bar */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-[var(--surface-page)] border border-[var(--border-subtle)]">
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                <span className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200">
                   {zones.length} Total Zona
                 </span>
-                <span className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                <span className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">
                   {zones.filter((z) => z.isActive).length} Zona Aktif
                 </span>
               </div>
@@ -933,10 +933,10 @@ function ModuleMitraMappingContent({
             {isAddingZone && (
               <form
                 onSubmit={handleSaveZone}
-                className="p-4 rounded-xl border border-indigo-200 dark:border-indigo-900 bg-indigo-50/40 dark:bg-indigo-950/20 space-y-3.5"
+                className="p-4 rounded-xl border border-indigo-200 bg-indigo-50/40 space-y-3.5"
               >
-                <div className="flex items-center justify-between pb-2 border-b border-indigo-100 dark:border-indigo-900/60">
-                  <h4 className="text-xs font-bold text-indigo-950 dark:text-indigo-200 flex items-center gap-1.5">
+                <div className="flex items-center justify-between pb-2 border-b border-indigo-100">
+                  <h4 className="text-xs font-bold text-indigo-950 flex items-center gap-1.5">
                     <Navigation className="w-3.5 h-3.5 text-indigo-600" />
                     <span>{editingZone ? `Edit Zona: ${editingZone.name}` : "Form Tambah Zonasi Wilayah Baru"}</span>
                   </h4>
@@ -987,7 +987,7 @@ function ModuleMitraMappingContent({
                 </div>
 
                 {/* Google Maps Search for Anchor Spot */}
-                <div className="p-3.5 rounded-xl border border-indigo-200/80 dark:border-indigo-900/80 bg-[var(--surface-card)]">
+                <div className="p-3.5 rounded-xl border border-indigo-200/80 bg-[var(--surface-card)]">
                   <GoogleMapsPlacePicker
                     apiKey={apiKey}
                     currentLat={zoneFormLat}
@@ -1134,7 +1134,7 @@ function ModuleMitraMappingContent({
                           <td className="py-2.5 px-3">
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <span className="font-bold text-[var(--text-primary)]">{zone.name}</span>
-                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-semibold border border-indigo-200 dark:border-indigo-800">
+                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-semibold border border-indigo-200">
                                 {zone.destinationCity}
                               </span>
                             </div>
@@ -1173,8 +1173,8 @@ function ModuleMitraMappingContent({
                               onClick={() => toggleZoneActive(zone.id)}
                               className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full transition-all border ${
                                 zone.isActive
-                                  ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100"
-                                  : "bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800 hover:bg-rose-100"
+                                  ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                                  : "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100"
                               }`}
                             >
                               {zone.isActive ? (
@@ -1244,7 +1244,7 @@ function ModuleMitraMappingContent({
           <div className="w-full max-w-md p-6 rounded-2xl bg-[var(--surface-card)] border border-[var(--border-default)] shadow-2xl">
             <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
                   <Key className="w-4 h-4" />
                 </div>
                 <h3 className="text-sm font-bold text-[var(--text-primary)]">
@@ -1283,8 +1283,8 @@ function ModuleMitraMappingContent({
                 <span>Kunci otomatis tersinkronisasi ke seluruh perangkat admin NusaTrip.</span>
               </div>
 
-              <div className="p-3 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/30 border border-indigo-200/60 dark:border-indigo-800/60 text-[11px] text-[var(--text-secondary)] space-y-1">
-                <div className="font-semibold text-indigo-700 dark:text-indigo-300 flex items-center gap-1">
+              <div className="p-3 rounded-xl bg-indigo-50/50 border border-indigo-200/60 text-[11px] text-[var(--text-secondary)] space-y-1">
+                <div className="font-semibold text-indigo-700 flex items-center gap-1">
                   <Key className="w-3.5 h-3.5 text-indigo-500" />
                   <span>Belum punya key? Dapatkan Maps Demo Key Gratis:</span>
                 </div>
@@ -1295,7 +1295,7 @@ function ModuleMitraMappingContent({
                   href="https://mapsplatform.google.com/maps-demo-key?utm_campaign=gmp_git_agentskills_v1"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline pt-0.5"
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 hover:underline pt-0.5"
                 >
                   <span>Buka Google Maps Demo Key Portal</span>
                   <ExternalLink className="w-3 h-3" />

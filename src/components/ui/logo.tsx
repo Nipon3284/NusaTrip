@@ -61,7 +61,7 @@ export function Logo({
           {subtitle && (
             <span
               className={`font-semibold leading-tight mt-0.5 ${subtitleSizes[size]} ${
-                isDark ? "text-cyan-300" : "text-indigo-600 dark:text-indigo-400"
+                isDark ? "text-cyan-300" : "text-indigo-600"
               }`}
             >
               {subtitle}

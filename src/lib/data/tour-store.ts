@@ -33,7 +33,7 @@ export const subscribeTourData = (callback: () => void) => {
 
 // Sinkronisasi latar belakang dengan server saat client inisialisasi
 if (typeof window !== "undefined") {
-  fetch("/api/packages")
+  fetch("/api/packages", { cache: "no-store" })
     .then((r) => r.json())
     .then((d) => {
       if (d && Array.isArray(d.packages) && d.packages.length > 0) {
@@ -43,7 +43,7 @@ if (typeof window !== "undefined") {
     })
     .catch(() => {});
 
-  fetch("/api/partners")
+  fetch("/api/partners", { cache: "no-store" })
     .then((r) => r.json())
     .then((d) => {
       if (d && Array.isArray(d.partners) && d.partners.length > 0) {
@@ -53,7 +53,7 @@ if (typeof window !== "undefined") {
     })
     .catch(() => {});
 
-  fetch("/api/zones")
+  fetch("/api/zones", { cache: "no-store" })
     .then((r) => r.json())
     .then((d) => {
       if (d && Array.isArray(d.zones) && d.zones.length > 0) {
@@ -98,13 +98,35 @@ if (typeof window !== "undefined") {
 let cachedPackagesRaw: string | null = null;
 let cachedPackagesList: TourPackageItem[] = INITIAL_PACKAGES;
 
+function sanitizeAndDedupePackages(list: TourPackageItem[]): TourPackageItem[] {
+  const seen = new Set<string>();
+  const out: TourPackageItem[] = [];
+  for (const pkg of list) {
+    if (!pkg || typeof pkg.title !== "string") continue;
+    const key = pkg.title.trim().toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      ...pkg,
+      facilityStandard: (pkg.facilityStandard || "").replace(
+        /Hotel Saraswati Borobudur\s*\(Bintang 3\)/gi,
+        "Hotel Setaraf Bintang 3 Zona Borobudur & Magelang"
+      ),
+    });
+  }
+  return out;
+}
+
 export const getPackagesSnapshot = (): TourPackageItem[] => {
   if (typeof window === "undefined") return INITIAL_PACKAGES;
   const raw = localStorage.getItem("nusatrip_packages");
   if (!raw) return INITIAL_PACKAGES;
   if (raw !== cachedPackagesRaw) {
     try {
-      cachedPackagesList = JSON.parse(raw);
+      const parsed = JSON.parse(raw);
+      cachedPackagesList = Array.isArray(parsed)
+        ? sanitizeAndDedupePackages(parsed)
+        : INITIAL_PACKAGES;
       cachedPackagesRaw = raw;
     } catch {
       return INITIAL_PACKAGES;

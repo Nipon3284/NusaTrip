@@ -30,9 +30,15 @@ export default function RootLayout({
   return (
     <html
       lang="id"
+      data-theme="light"
+      style={{ colorScheme: "only light" }}
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <head>
+        <meta name="color-scheme" content="only light" />
+        <meta name="supported-color-schemes" content="light" />
+      </head>
+      <body className="min-h-full flex flex-col bg-[#f8fafc] text-[#0f172a]">{children}</body>
     </html>
   );
 }

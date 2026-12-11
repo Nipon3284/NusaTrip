@@ -96,7 +96,7 @@ export function AdminHeader({
         {/* User Profile Avatar */}
         <div className="flex items-center gap-2 pl-1 border-l border-[var(--border-subtle)]">
           <div className="relative">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-500 to-violet-600 text-white font-bold text-xs flex items-center justify-center ring-2 ring-indigo-100 dark:ring-indigo-900 shadow-2xs">
+            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-500 to-violet-600 text-white font-bold text-xs flex items-center justify-center ring-2 ring-indigo-100 shadow-2xs">
               AD
             </div>
             <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 rounded-full ring-2 ring-[var(--surface-card)]" />

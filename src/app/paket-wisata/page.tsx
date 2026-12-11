@@ -180,7 +180,7 @@ export default function PaketWisataPage() {
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
         {/* Header Title & Intro */}
         <div className="text-center max-w-3xl mx-auto space-y-3">
-          <span className="text-xs font-bold text-indigo-600 uppercase tracking-widest px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 inline-block">
+          <span className="text-xs font-bold text-indigo-600 uppercase tracking-widest px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 inline-block">
             Katalog Paket Siap Berangkat
           </span>
           <h1 className="text-3xl sm:text-4xl font-black text-[var(--text-primary)]">
@@ -291,17 +291,17 @@ export default function PaketWisataPage() {
                 </div>
 
                 {/* Blind Vendor Facility Standards */}
-                <div className="p-3 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-100 dark:border-indigo-900/60 text-xs space-y-1.5">
+                <div className="p-3 rounded-xl bg-indigo-50/50 border border-indigo-100 text-xs space-y-1.5">
                   <div className="flex items-start gap-1.5">
                     <MapPin className="w-3.5 h-3.5 text-indigo-600 shrink-0 mt-0.5" />
-                    <span className="font-semibold text-indigo-950 dark:text-indigo-200">
+                    <span className="font-semibold text-indigo-950">
                       {pkg.anchorZone}
                     </span>
                   </div>
                   <p className="text-[11px] text-[var(--text-secondary)]">
                     Standar Fasilitas: <strong>{pkg.facilityStandard}</strong>
                   </p>
-                  <span className="text-[10px] text-amber-700 dark:text-amber-400 block italic">
+                  <span className="text-[10px] text-amber-700 block italic">
                     Identitas vendor riil dibuka pada H-7 Keberangkatan.
                   </span>
                 </div>
@@ -328,7 +328,7 @@ export default function PaketWisataPage() {
               <div className="pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between gap-3">
                 <div>
                   <span className="text-[10px] text-[var(--text-muted)] block">Tarif / Pax (Fixed):</span>
-                  <strong className="text-base font-black text-indigo-600 dark:text-indigo-400">
+                  <strong className="text-base font-black text-indigo-600">
                     {formatRupiah(pkg.price)}
                   </strong>
                 </div>
@@ -362,16 +362,16 @@ export default function PaketWisataPage() {
         >
           <div className="space-y-4 text-xs">
             {checkoutSuccessId ? (
-              <div className="p-6 text-center space-y-3 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl border border-emerald-200">
+              <div className="p-6 text-center space-y-3 bg-emerald-50 rounded-xl border border-emerald-200">
                 <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
-                <h3 className="font-bold text-sm text-emerald-900 dark:text-emerald-100">
+                <h3 className="font-bold text-sm text-emerald-900">
                   Tagihan DP 40% Diterbitkan! ID Pesanan: {checkoutSuccessId}
                 </h3>
-                <p className="text-xs text-emerald-800 dark:text-emerald-200">
+                <p className="text-xs text-emerald-800">
                   Silakan selesaikan transfer DP 40% ke Rekening Escrow Virtual Account di bawah ini dalam 1x24 jam agar Admin dapat mengonfirmasi pesanan Anda.
                 </p>
                 {generatedInvoice && (
-                  <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 text-left space-y-1 text-[11px]">
+                  <div className="p-3 rounded-xl bg-white border border-emerald-200 text-left space-y-1 text-[11px]">
                     <div className="flex justify-between">
                       <span className="text-[var(--text-muted)]">No. Invoice:</span>
                       <strong className="font-mono">{generatedInvoice.invoiceNumber}</strong>
@@ -438,18 +438,18 @@ export default function PaketWisataPage() {
                   </div>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 space-y-1.5">
+                <div className="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-1.5">
                   <div className="flex justify-between">
                     <span>Total Nilai Kontrak:</span>
-                    <strong className="text-indigo-900 dark:text-indigo-200">
+                    <strong className="text-indigo-900">
                       {formatRupiah(selectedPkg.price * catalogPax)}
                     </strong>
                   </div>
-                  <div className="flex justify-between text-emerald-700 dark:text-emerald-300 font-bold pt-1 border-t border-indigo-200">
+                  <div className="flex justify-between text-emerald-700 font-bold pt-1 border-t border-indigo-200">
                     <span>Uang Muka (DP 40% Wajib):</span>
                     <span>{formatRupiah(Math.round(selectedPkg.price * catalogPax * 0.4))}</span>
                   </div>
-                  <div className="flex justify-between text-amber-700 dark:text-amber-300 pt-0.5">
+                  <div className="flex justify-between text-amber-700 pt-0.5">
                     <span>Pelunasan 60% (Jatuh Tempo H-7):</span>
                     <span>{formatRupiah(Math.round(selectedPkg.price * catalogPax * 0.6))}</span>
                   </div>

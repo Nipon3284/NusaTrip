@@ -368,7 +368,7 @@ export default function KustomTripPage() {
 
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-10 space-y-8">
         <div className="text-center max-w-2xl mx-auto space-y-3">
-          <span className="text-xs font-bold text-indigo-600 uppercase tracking-widest px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 inline-block">
+          <span className="text-xs font-bold text-indigo-600 uppercase tracking-widest px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 inline-block">
             Form Kustomisasi Mandiri B2B
           </span>
           <h1 className="text-3xl sm:text-4xl font-black text-[var(--text-primary)]">
@@ -392,9 +392,9 @@ export default function KustomTripPage() {
                 key={st.num}
                 className={`p-2.5 rounded-xl border transition-all ${
                   wizardStep === st.num
-                    ? "border-indigo-600 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold shadow-2xs"
+                    ? "border-indigo-600 bg-indigo-50 text-indigo-700 font-bold shadow-2xs"
                     : wizardStep > st.num
-                    ? "border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-300 font-medium"
+                    ? "border-emerald-500 bg-emerald-50/50 text-emerald-700 font-medium"
                     : "border-transparent text-[var(--text-muted)]"
                 }`}
               >
@@ -408,7 +408,7 @@ export default function KustomTripPage() {
         <div className="p-6 sm:p-8 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] shadow-xs">
           {createdSuccessId ? (
             <div className="text-center py-8 space-y-4">
-              <div className="w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 flex items-center justify-center mx-auto shadow-md">
+              <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-md">
                 <CheckCircle2 className="w-10 h-10" />
               </div>
               <h2 className="text-2xl font-black text-[var(--text-primary)]">
@@ -609,7 +609,7 @@ export default function KustomTripPage() {
                           onClick={() => handleToggleSpot(spot)}
                           className={`p-3 rounded-xl border text-left flex items-center justify-between transition-all ${
                             isChecked
-                              ? "border-indigo-500 bg-indigo-50/60 dark:bg-indigo-950/40 text-indigo-950 dark:text-indigo-200 shadow-2xs"
+                              ? "border-indigo-500 bg-indigo-50/60 text-indigo-950 shadow-2xs"
                               : "border-[var(--border-subtle)] bg-[var(--surface-page)] text-[var(--text-primary)] hover:border-indigo-300"
                           }`}
                         >
@@ -662,9 +662,9 @@ export default function KustomTripPage() {
                         }}
                         className={`p-4 rounded-xl border text-xs space-y-2 transition-all ${
                           !item.viable
-                            ? "opacity-40 bg-slate-100 dark:bg-slate-800/40 cursor-not-allowed border-dashed"
+                            ? "opacity-40 bg-slate-100 cursor-not-allowed border-dashed"
                             : wizardHotelStar === item.star
-                            ? "border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40 ring-2 ring-indigo-500/20 cursor-pointer shadow-xs"
+                            ? "border-indigo-600 bg-indigo-50/70 ring-2 ring-indigo-500/20 cursor-pointer shadow-xs"
                             : "border-[var(--border-subtle)] bg-[var(--surface-page)] hover:border-indigo-300 cursor-pointer"
                         }`}
                       >
@@ -728,8 +728,8 @@ export default function KustomTripPage() {
                   <div
                     className={`p-4 rounded-xl border text-xs space-y-1.5 ${
                       isBudgetFeasible
-                        ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 text-emerald-950 dark:text-emerald-100"
-                        : "bg-amber-50 dark:bg-amber-950/40 border-amber-300 text-amber-950 dark:text-amber-100"
+                        ? "bg-emerald-50 border-emerald-300 text-emerald-950"
+                        : "bg-amber-50 border-amber-300 text-amber-950"
                     }`}
                   >
                     <strong className="block font-bold">
@@ -754,8 +754,8 @@ export default function KustomTripPage() {
                           msg.sender === "pelanggan"
                             ? "ml-auto bg-indigo-600 text-white"
                             : msg.sender === "admin"
-                            ? "mr-auto bg-slate-200 dark:bg-slate-800 text-[var(--text-primary)]"
-                            : "mx-auto bg-amber-100 dark:bg-amber-950 border border-amber-300 text-amber-900 dark:text-amber-200 text-center"
+                            ? "mr-auto bg-slate-200 text-[var(--text-primary)]"
+                            : "mx-auto bg-amber-100 border border-amber-300 text-amber-900 text-center"
                         }`}
                       >
                         <p>{msg.message}</p>
@@ -790,7 +790,7 @@ export default function KustomTripPage() {
                   </div>
 
                   {submitError && (
-                    <div className="p-3 rounded-xl border border-rose-300 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-200 text-xs flex items-center gap-2">
+                    <div className="p-3 rounded-xl border border-rose-300 bg-rose-50 text-rose-700 text-xs flex items-center gap-2">
                       <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600" />
                       <span>{submitError}</span>
                     </div>

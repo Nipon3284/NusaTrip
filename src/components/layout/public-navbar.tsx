@@ -57,8 +57,8 @@ export function PublicNavbar() {
                   href={item.href}
                   className={`px-3.5 py-1.5 rounded-xl text-xs tracking-tight transition-all ${
                     isActive
-                      ? "bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 font-bold shadow-2xs border border-indigo-100 dark:border-indigo-900/50"
-                      : "text-[var(--text-secondary)] font-medium hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-[var(--surface-page)]"
+                      ? "bg-indigo-50 text-indigo-600 font-bold shadow-2xs border border-indigo-100"
+                      : "text-[var(--text-secondary)] font-medium hover:text-indigo-600 hover:bg-[var(--surface-page)]"
                   }`}
                 >
                   <span>{item.label}</span>
@@ -71,7 +71,7 @@ export function PublicNavbar() {
           <div className="flex items-center gap-2 sm:gap-2.5">
             {/* Customer Auth / Google SSO Status */}
             {customerAuth ? (
-              <div className="flex items-center gap-1.5 sm:gap-2 pl-2 pr-1.5 py-1 rounded-full border border-indigo-200 dark:border-indigo-800 bg-indigo-50/80 dark:bg-indigo-950/40">
+              <div className="flex items-center gap-1.5 sm:gap-2 pl-2 pr-1.5 py-1 rounded-full border border-indigo-200 bg-indigo-50/80">
                 <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-indigo-600 text-white flex items-center justify-center text-xs font-bold shrink-0">
                   {customerAuth.name.charAt(0)}
                 </div>
@@ -79,13 +79,13 @@ export function PublicNavbar() {
                   <span className="font-bold text-[var(--text-primary)] block truncate">
                     {customerAuth.name}
                   </span>
-                  <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-medium truncate block">
+                  <span className="text-[10px] text-indigo-600 font-medium truncate block">
                     {customerAuth.institution || "Akun Pelanggan"}
                   </span>
                 </div>
                 <Link
                   href="/pelanggan"
-                  className="px-2 py-1 text-xs font-bold text-indigo-700 dark:text-indigo-300 hover:underline"
+                  className="px-2 py-1 text-xs font-bold text-indigo-700 hover:underline"
                 >
                   Dasbor
                 </Link>
@@ -156,13 +156,13 @@ export function PublicNavbar() {
                   onClick={() => setIsMobileMenuOpen(false)}
                   className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold ${
                     isActive
-                      ? "bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 font-bold"
+                      ? "bg-indigo-50 text-indigo-600 font-bold"
                       : "text-[var(--text-primary)] hover:bg-[var(--surface-page)]"
                   }`}
                 >
                   <span>{item.label}</span>
                   {isActive && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-indigo-600 dark:bg-indigo-400" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-indigo-600" />
                   )}
                 </Link>
               );

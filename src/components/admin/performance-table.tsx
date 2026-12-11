@@ -94,7 +94,7 @@ export function PerformanceTable() {
             <h2 className="text-base font-semibold text-[var(--text-primary)] tracking-tight">
               Tabel Kinerja Event Aktif & Real-Time P&L
             </h2>
-            <span className="text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
+            <span className="text-[10px] font-semibold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full border border-emerald-200">
               Live Margin Tracking
             </span>
           </div>
@@ -143,7 +143,7 @@ export function PerformanceTable() {
               <th className="py-3.5 px-3 text-right">Nilai Kontrak (Revenue)</th>
               <th className="py-3.5 px-3 text-right">Batas Modal (Z-Min / LP)</th>
               <th className="py-3.5 px-3 text-right">Pengeluaran Insidental</th>
-              <th className="py-3.5 px-3 text-right font-bold text-emerald-700 dark:text-emerald-300">Selisih Margin</th>
+              <th className="py-3.5 px-3 text-right font-bold text-emerald-700">Selisih Margin</th>
               <th className="py-3.5 px-3 text-center">Alokasi LP &amp; Status</th>
             </tr>
           </thead>
@@ -163,7 +163,7 @@ export function PerformanceTable() {
                 return (
                   <tr
                     key={item.id}
-                    className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors group cursor-default"
+                    className="hover:bg-slate-50/70 transition-colors group cursor-default"
                   >
                     <td className="py-3.5 px-3 font-medium text-[var(--text-primary)]">
                       <div className="flex flex-col gap-0.5">
@@ -190,7 +190,7 @@ export function PerformanceTable() {
                     </td>
                     <td className="py-3.5 px-3 text-right">
                       {item.fieldExpenses > 0 ? (
-                        <div className="flex items-center justify-end gap-1 font-medium text-amber-600 dark:text-amber-400">
+                        <div className="flex items-center justify-end gap-1 font-medium text-amber-600">
                           <Receipt className="w-3 h-3" />
                           <span>{formatRupiah(item.fieldExpenses)}</span>
                         </div>
@@ -203,8 +203,8 @@ export function PerformanceTable() {
                         <span
                           className={`font-bold ${
                             item.netProfit >= 0
-                              ? "text-emerald-600 dark:text-emerald-400"
-                              : "text-rose-600 dark:text-rose-400"
+                              ? "text-emerald-600"
+                              : "text-rose-600"
                           }`}
                         >
                           {formatRupiah(item.netProfit)}
@@ -219,8 +219,8 @@ export function PerformanceTable() {
                         <span
                           className={`inline-flex items-center gap-1 font-bold text-[11px] px-2 py-0.5 rounded-full ${
                             item.optimizationScheme === "LP Terkunci"
-                              ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300"
-                              : "bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300"
+                              ? "bg-emerald-50 text-emerald-700"
+                              : "bg-amber-50 text-amber-700"
                           }`}
                         >
                           {item.optimizationScheme === "LP Terkunci" ? (

@@ -124,7 +124,7 @@ export function AdminSidebar({
           {/* Main Operational Navigation */}
           <div>
             {!collapsed && (
-              <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider px-3 mb-2 block">
+              <span className="text-[10px] font-bold text-indigo-600 uppercase tracking-wider px-3 mb-2 block">
                 Operasional & Mitra
               </span>
             )}
@@ -150,8 +150,8 @@ export function AdminSidebar({
                           isActive
                             ? "bg-white text-indigo-700"
                             : item.badgeVariant === "amber"
-                            ? "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
-                            : "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300"
+                            ? "bg-amber-100 text-amber-800"
+                            : "bg-rose-100 text-rose-800"
                         }`}
                       >
                         {item.badgeCount}

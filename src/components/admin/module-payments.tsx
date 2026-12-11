@@ -199,7 +199,7 @@ export function ModulePayments() {
       {/* Header Banner */}
       <div className="bg-[var(--surface-card)] p-5 sm:p-6 rounded-2xl border border-[var(--border-subtle)] shadow-[var(--shadow-card)] flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-indigo-600">
             <CreditCard className="w-4 h-4" />
             <span>Keuangan &amp; Rekonsiliasi Escrow</span>
           </div>
@@ -242,17 +242,17 @@ export function ModulePayments() {
           </div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-[var(--surface-card)] border border-emerald-200 dark:border-emerald-800/60 shadow-xs flex flex-col justify-between">
+        <div className="p-5 rounded-2xl bg-[var(--surface-card)] border border-emerald-200 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 uppercase tracking-wider">
+            <span className="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider">
               Dana Masuk Terverifikasi
             </span>
-            <div className="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">
+            <div className="p-2 rounded-lg bg-emerald-50 text-emerald-700">
               <Wallet className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-3">
-            <div className="text-xl sm:text-2xl font-bold text-emerald-700 dark:text-emerald-300">
+            <div className="text-xl sm:text-2xl font-bold text-emerald-700">
               {formatRupiah(summary.totalDanaMasuk)}
             </div>
             <p className="text-[11px] text-[var(--text-muted)] mt-1">
@@ -261,17 +261,17 @@ export function ModulePayments() {
           </div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-[var(--surface-card)] border border-amber-200 dark:border-amber-800/60 shadow-xs flex flex-col justify-between">
+        <div className="p-5 rounded-2xl bg-[var(--surface-card)] border border-amber-200 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 uppercase tracking-wider">
+            <span className="text-[11px] font-semibold text-amber-700 uppercase tracking-wider">
               Piutang &amp; Tagihan Berjalan
             </span>
-            <div className="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300">
+            <div className="p-2 rounded-lg bg-amber-50 text-amber-700">
               <Clock className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-3">
-            <div className="text-xl sm:text-2xl font-bold text-amber-700 dark:text-amber-300">
+            <div className="text-xl sm:text-2xl font-bold text-amber-700">
               {formatRupiah(summary.totalPiutang)}
             </div>
             <p className="text-[11px] text-[var(--text-muted)] mt-1">
@@ -280,12 +280,12 @@ export function ModulePayments() {
           </div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-[var(--surface-card)] border border-indigo-200 dark:border-indigo-800/60 shadow-xs flex flex-col justify-between">
+        <div className="p-5 rounded-2xl bg-[var(--surface-card)] border border-indigo-200 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 uppercase tracking-wider">
+            <span className="text-[11px] font-semibold text-indigo-700 uppercase tracking-wider">
               Modal &amp; Laba (Terkunci LP)
             </span>
-            <div className="p-2 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">
+            <div className="p-2 rounded-lg bg-indigo-50 text-indigo-700">
               <TrendingUp className="w-4 h-4" />
             </div>
           </div>
@@ -293,8 +293,8 @@ export function ModulePayments() {
             <div
               className={`text-xl sm:text-2xl font-bold ${
                 summary.totalMarginLp >= 0
-                  ? "text-indigo-700 dark:text-indigo-300"
-                  : "text-rose-600 dark:text-rose-400"
+                  ? "text-indigo-700"
+                  : "text-rose-600"
               }`}
             >
               {formatRupiah(summary.totalMarginLp)}
@@ -438,7 +438,7 @@ export function ModulePayments() {
                     <tr key={lead.id} className="hover:bg-[var(--surface-subtle)]/60">
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-1.5">
-                          <span className="font-mono font-bold text-[11px] text-indigo-700 dark:text-indigo-300">
+                          <span className="font-mono font-bold text-[11px] text-indigo-700">
                             {lead.id}
                           </span>
                           <span className="text-[10px] text-[var(--text-muted)]">
@@ -516,8 +516,8 @@ export function ModulePayments() {
                           <span
                             className={`font-bold ${
                               marginLp >= 0
-                                ? "text-emerald-600 dark:text-emerald-400"
-                                : "text-rose-600 dark:text-rose-400"
+                                ? "text-emerald-600"
+                                : "text-rose-600"
                             }`}
                           >
                             {formatRupiah(marginLp)}
@@ -586,8 +586,8 @@ export function ModulePayments() {
                   <td
                     className={`py-3 px-4 text-right ${
                       filteredTotals.margin >= 0
-                        ? "text-emerald-600 dark:text-emerald-400"
-                        : "text-rose-600 dark:text-rose-400"
+                        ? "text-emerald-600"
+                        : "text-rose-600"
                     }`}
                   >
                     {formatRupiah(filteredTotals.margin)}

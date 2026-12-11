@@ -117,7 +117,7 @@ export function ModuleOverview({
   return (
     <div className="flex flex-col gap-6 max-w-7xl mx-auto">
       {/* Widget Radar Peringatan H-7 (H-7 Action Alerts) */}
-      <div className="rounded-2xl bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-indigo-500/10 border border-amber-300 dark:border-amber-700/60 p-5 sm:p-6 shadow-sm relative overflow-hidden">
+      <div className="rounded-2xl bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-indigo-500/10 border border-amber-300 p-5 sm:p-6 shadow-sm relative overflow-hidden">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div className="flex items-start gap-4">
             <div className="p-3 rounded-xl bg-amber-500 text-white shadow-md flex-shrink-0 animate-pulse">
@@ -125,16 +125,16 @@ export function ModuleOverview({
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 bg-amber-100 dark:bg-amber-950/60 px-2.5 py-0.5 rounded-full border border-amber-200 dark:border-amber-800">
+                <span className="text-xs font-bold uppercase tracking-wider text-amber-700 bg-amber-100 px-2.5 py-0.5 rounded-full border border-amber-200">
                   Radar Operasional H-7 Keberangkatan
                 </span>
                 {urgentH7Count > 0 ? (
-                  <span className="text-xs font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/60 px-2 py-0.5 rounded-full border border-rose-200 dark:border-rose-800 flex items-center gap-1">
+                  <span className="text-xs font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200 flex items-center gap-1">
                     <AlertTriangle className="w-3.5 h-3.5" />
                     {urgentH7Count} Event Perlu Aksi Cepat
                   </span>
                 ) : (
-                  <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full flex items-center gap-1">
+                  <span className="text-xs font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full flex items-center gap-1">
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     Protokol H-7 Terkendali
                   </span>
@@ -171,7 +171,7 @@ export function ModuleOverview({
 
         {/* Highlighted H-7 Event Cards */}
         {h7Leads.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 mt-4 pt-4 border-t border-amber-200/60 dark:border-amber-800/40">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 mt-4 pt-4 border-t border-amber-200/60">
             {h7Leads.map((item) => (
               <div
                 key={item.id}
@@ -182,7 +182,7 @@ export function ModuleOverview({
                     <span className="font-mono text-[10px] text-[var(--text-muted)] font-semibold px-1.5 py-0.5 rounded bg-[var(--surface-page)] border border-[var(--border-subtle)]">
                       {item.id}
                     </span>
-                    <span className="text-[11px] font-bold text-amber-700 dark:text-amber-400">
+                    <span className="text-[11px] font-bold text-amber-700">
                       Jadwal: {item.departureDate || "Segera"}
                     </span>
                   </div>
@@ -200,8 +200,8 @@ export function ModuleOverview({
                     <span
                       className={`font-bold ${
                         item.allocatedVendors
-                          ? "text-emerald-600 dark:text-emerald-400"
-                          : "text-amber-600 dark:text-amber-400"
+                          ? "text-emerald-600"
+                          : "text-amber-600"
                       }`}
                     >
                       {item.allocatedVendors ? "Terkunci" : "Belum LP"}
@@ -212,7 +212,7 @@ export function ModuleOverview({
                     <span
                       className={`font-bold ${
                         item.assignedCrew
-                          ? "text-indigo-600 dark:text-indigo-400"
+                          ? "text-indigo-600"
                           : "text-[var(--text-muted)]"
                       }`}
                     >
@@ -225,7 +225,7 @@ export function ModuleOverview({
                       className={`font-bold ${
                         item.status === "final_h7" ||
                         (item.fieldExpenses && item.fieldExpenses.length > 0)
-                          ? "text-emerald-600 dark:text-emerald-400"
+                          ? "text-emerald-600"
                           : "text-[var(--text-muted)]"
                       }`}
                     >
@@ -244,7 +244,7 @@ export function ModuleOverview({
                   <button
                     type="button"
                     onClick={() => onSelectTab("leads")}
-                    className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
+                    className="text-[11px] font-semibold text-indigo-600 hover:underline flex items-center gap-1"
                   >
                     <span>Kelola di CRM</span>
                     <ArrowRight className="w-3 h-3" />
@@ -254,7 +254,7 @@ export function ModuleOverview({
             ))}
           </div>
         ) : (
-          <div className="mt-4 pt-4 border-t border-amber-200/60 dark:border-amber-800/40 text-center py-4 bg-[var(--surface-card)] rounded-xl border border-[var(--border-subtle)]">
+          <div className="mt-4 pt-4 border-t border-amber-200/60 text-center py-4 bg-[var(--surface-card)] rounded-xl border border-[var(--border-subtle)]">
             <CheckCircle2 className="w-5 h-5 text-emerald-600 mx-auto mb-1" />
             <p className="text-xs font-semibold text-[var(--text-primary)]">
               Tidak Ada Keberangkatan Kritis H-7 Saat Ini
@@ -333,7 +333,7 @@ export function ModuleOverview({
               Buka langsung modul operasional utama berbasis data real NusaTrip
             </p>
           </div>
-          <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-indigo-600 dark:text-indigo-400 font-semibold bg-indigo-50 dark:bg-indigo-950/50 px-2.5 py-1 rounded-lg">
+          <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-indigo-600 font-semibold bg-indigo-50 px-2.5 py-1 rounded-lg">
             <Cpu className="w-3.5 h-3.5" />
             <span>5 Modul Aktif</span>
           </span>
@@ -345,7 +345,7 @@ export function ModuleOverview({
               key={solver.id}
               type="button"
               onClick={() => onSelectTab(solver.id)}
-              className="p-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-page)] hover:border-indigo-200 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/20 text-left transition-all duration-150 group flex flex-col justify-between gap-3"
+              className="p-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-page)] hover:border-indigo-200 hover:bg-indigo-50/40 text-left transition-all duration-150 group flex flex-col justify-between gap-3"
             >
               <div className="flex items-center justify-between w-full">
                 <div className="p-2 rounded-lg bg-[var(--surface-card)] shadow-2xs border border-[var(--border-subtle)]">
@@ -357,7 +357,7 @@ export function ModuleOverview({
               </div>
 
               <div>
-                <div className="text-xs font-semibold text-[var(--text-primary)] group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors flex items-center justify-between">
+                <div className="text-xs font-semibold text-[var(--text-primary)] group-hover:text-indigo-600 transition-colors flex items-center justify-between">
                   <span>{solver.title}</span>
                   <ArrowRight className="w-3 h-3 text-[var(--text-subtle)] group-hover:translate-x-0.5 transition-transform" />
                 </div>

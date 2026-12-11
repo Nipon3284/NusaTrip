@@ -33,7 +33,7 @@ export default function RootError({ error, reset }: RootErrorProps) {
         </div>
 
         {error?.message && (
-          <div className="mb-6 p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)] font-mono text-left break-words overflow-x-auto max-h-24">
+          <div className="mb-6 p-3 rounded-xl bg-slate-50 border border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)] font-mono text-left break-words overflow-x-auto max-h-24">
             {error.message}
           </div>
         )}

@@ -37,8 +37,8 @@ export function StatCard({
     ? delta.trend === "neutral"
       ? "text-[var(--text-muted)]"
       : isGood
-      ? "text-emerald-600 dark:text-emerald-400"
-      : "text-red-500 dark:text-red-400"
+      ? "text-emerald-600"
+      : "text-red-500"
     : "text-[var(--text-muted)]";
 
   return (

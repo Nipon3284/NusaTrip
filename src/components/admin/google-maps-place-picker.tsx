@@ -565,12 +565,12 @@ export function GoogleMapsPlacePicker({
       <div className="relative">
         <div className="flex items-center justify-between mb-1.5">
           <label className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">
-            <MapPin className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+            <MapPin className="w-4 h-4 text-indigo-600" />
             <span>Pencarian Google Maps (Auto-Detect Nama & Koordinat)</span>
           </label>
           <div className="flex items-center gap-2">
             {apiKey ? (
-              <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+              <span className="text-[10px] font-semibold text-emerald-600 flex items-center gap-1">
                 <CheckCircle2 className="w-3 h-3 text-emerald-500" />
                 Google Maps API Aktif
               </span>
@@ -578,7 +578,7 @@ export function GoogleMapsPlacePicker({
               <button
                 type="button"
                 onClick={onOpenKeyModal}
-                className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1"
+                className="text-[10px] font-semibold text-amber-600 hover:underline flex items-center gap-1"
               >
                 <Key className="w-3 h-3 text-amber-500" />
                 Set Google Maps Key
@@ -608,7 +608,7 @@ export function GoogleMapsPlacePicker({
             }}
             onKeyDown={handleKeyDown}
             placeholder="Ketik nama hotel, resto, atau destinasi wisata (contoh: Hotel Saraswati Borobudur)..."
-            className="w-full h-10 pl-9 pr-9 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-[var(--surface-card)] text-xs text-[var(--text-primary)] outline-none focus:ring-2 focus:ring-indigo-500 shadow-xs transition-all placeholder:text-[var(--text-muted)]"
+            className="w-full h-10 pl-9 pr-9 rounded-xl border border-indigo-200 bg-[var(--surface-card)] text-xs text-[var(--text-primary)] outline-none focus:ring-2 focus:ring-indigo-500 shadow-xs transition-all placeholder:text-[var(--text-muted)]"
           />
 
           {query && (
@@ -649,11 +649,11 @@ export function GoogleMapsPlacePicker({
                   onMouseEnter={() => setSelectedIndex(idx)}
                   className={`w-full px-3.5 py-2.5 text-left flex items-start gap-3 transition-colors border-b border-[var(--border-subtle)]/50 last:border-b-0 ${
                     isSelected
-                      ? "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-900 dark:text-indigo-200"
+                      ? "bg-indigo-50 text-indigo-900"
                       : "hover:bg-[var(--surface-page)] text-[var(--text-primary)]"
                   }`}
                 >
-                  <div className="w-7 h-7 rounded-lg bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0 mt-0.5">
                     <Building className="w-4 h-4" />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -684,11 +684,11 @@ export function GoogleMapsPlacePicker({
                   onMouseEnter={() => setSelectedIndex(idx)}
                   className={`w-full px-3.5 py-2.5 text-left flex items-start gap-3 transition-colors border-b border-[var(--border-subtle)]/50 last:border-b-0 ${
                     isSelected
-                      ? "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-900 dark:text-indigo-200"
+                      ? "bg-indigo-50 text-indigo-900"
                       : "hover:bg-[var(--surface-page)] text-[var(--text-primary)]"
                   }`}
                 >
-                  <div className="w-7 h-7 rounded-lg bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
                     {item.category === "Hotel" ? (
                       <Building className="w-4 h-4" />
                     ) : item.category === "Restoran" ? (
@@ -732,7 +732,7 @@ export function GoogleMapsPlacePicker({
 
       {/* Selected Location Card & Real Coordinate Display */}
       {selectedPlaceInfo && hasCoordinates && (
-        <div className="p-3.5 rounded-xl border border-emerald-200 dark:border-emerald-900/80 bg-emerald-50/50 dark:bg-emerald-950/20 space-y-2.5">
+        <div className="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/50 space-y-2.5">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-start gap-2.5 min-w-0">
               <div className="w-8 h-8 rounded-lg bg-emerald-500 text-slate-950 flex items-center justify-center shrink-0 mt-0.5 font-bold shadow-xs">
@@ -743,11 +743,11 @@ export function GoogleMapsPlacePicker({
                   <span className="text-xs font-black text-[var(--text-primary)]">
                     {selectedPlaceInfo.name}
                   </span>
-                  <span className="text-[10px] font-bold bg-emerald-100 dark:bg-emerald-900 text-emerald-800 dark:text-emerald-200 px-1.5 py-0.5 rounded border border-emerald-300 dark:border-emerald-700">
+                  <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded border border-emerald-300">
                     Google Maps Real GPS
                   </span>
                   {selectedPlaceInfo.rating && (
-                    <span className="text-[10px] font-bold bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300 px-1.5 py-0.5 rounded border border-amber-200 dark:border-amber-800">
+                    <span className="text-[10px] font-bold bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded border border-amber-200">
                       Rating {selectedPlaceInfo.rating}
                     </span>
                   )}
@@ -781,14 +781,14 @@ export function GoogleMapsPlacePicker({
           </div>
 
           {/* Coordinate Chips */}
-          <div className="grid grid-cols-2 gap-2 pt-1 border-t border-emerald-100 dark:border-emerald-900/60 font-mono text-[11px]">
+          <div className="grid grid-cols-2 gap-2 pt-1 border-t border-emerald-100 font-mono text-[11px]">
             <div className="bg-[var(--surface-card)] px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] flex items-center justify-between">
               <span className="text-[var(--text-muted)] text-[10px]">Latitude (S):</span>
-              <span className="font-bold text-emerald-700 dark:text-emerald-300">{displayLat}</span>
+              <span className="font-bold text-emerald-700">{displayLat}</span>
             </div>
             <div className="bg-[var(--surface-card)] px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] flex items-center justify-between">
               <span className="text-[var(--text-muted)] text-[10px]">Longitude (E):</span>
-              <span className="font-bold text-emerald-700 dark:text-emerald-300">{displayLng}</span>
+              <span className="font-bold text-emerald-700">{displayLng}</span>
             </div>
           </div>
         </div>
