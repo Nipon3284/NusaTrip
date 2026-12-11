@@ -2,11 +2,20 @@
 
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { ShieldCheck, AlertCircle, Lock, CheckCircle2 } from "lucide-react";
+import {
+  AlertCircle,
+  Lock,
+  Mail,
+  User,
+  Building2,
+  Phone,
+  Eye,
+  EyeOff,
+  ShieldCheck,
+} from "lucide-react";
 import { Modal } from "@/components/ui/modal";
+import { Button } from "@/components/ui/button";
 import { loginWithGoogle, type CustomerUser } from "@/lib/data/tour-store";
-import { auth, googleProvider } from "@/lib/firebase/config";
-import { signInWithPopup } from "firebase/auth";
 
 export interface GoogleSSOModalProps {
   isOpen: boolean;
@@ -48,149 +57,87 @@ export function GoogleSSOModal({
   initialMode = "masuk",
 }: GoogleSSOModalProps) {
   const router = useRouter();
-  const [googleClientId, setGoogleClientId] = useState<string>("");
+  const [mode, setMode] = useState<"masuk" | "daftar">(initialMode);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [fullName, setFullName] = useState("");
+  const [institution, setInstitution] = useState("");
+  const [phone, setPhone] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/settings/google-auth", { cache: "no-store" })
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success && data.clientId) {
-          setGoogleClientId(data.clientId);
-        }
-      })
-      .catch(() => {
-        const envId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
-        if (envId) setGoogleClientId(envId);
-      });
-  }, []);
-
-  useEffect(() => {
+    setMode(initialMode);
     setErrorMessage(null);
   }, [isOpen, initialMode]);
 
-  useEffect(() => {
-    const handleOAuthMessage = (event: MessageEvent) => {
-      if (event.origin !== window.location.origin) return;
-      if (event.data && event.data.type === "GOOGLE_AUTH_SUCCESS") {
-        const payload = event.data.payload;
-        if (payload && payload.email) {
-          const loggedIn = loginWithGoogle({
-            email: payload.email,
-            name: payload.name,
-            photoUrl: payload.photoUrl,
-            googleId: payload.googleId,
-            uid: payload.uid,
-            isProfileComplete: false,
-          });
-          onClose();
-          if (onSuccess && loggedIn) onSuccess(loggedIn);
-          router.push("/pelanggan");
-        }
-      }
-    };
-
-    window.addEventListener("message", handleOAuthMessage);
-    return () => window.removeEventListener("message", handleOAuthMessage);
-  }, [onClose, onSuccess, router]);
-
-  const handleGoogleLogin = async () => {
-    setIsLoading(true);
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
     setErrorMessage(null);
 
-    // 1. Google OAuth 2.0 Official Popup (verifikasi token dilakukan di /api/auth/customer)
-    const effectiveClientId = googleClientId || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
-    if (effectiveClientId && effectiveClientId.length > 20 && !effectiveClientId.includes("...")) {
-      try {
-        const redirectUri = `${window.location.origin}/auth/google/callback`;
-        const scope = "openid profile email";
-        const nonce = crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
-        const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(
-          effectiveClientId
-        )}&redirect_uri=${encodeURIComponent(
-          redirectUri
-        )}&response_type=token%20id_token&scope=${encodeURIComponent(
-          scope
-        )}&nonce=${encodeURIComponent(nonce)}&prompt=select_account&display=popup`;
-
-        const width = 500;
-        const height = 620;
-        const left = window.screenX + (window.outerWidth - width) / 2;
-        const top = window.screenY + (window.outerHeight - height) / 2;
-
-        const popup = window.open(
-          authUrl,
-          "GoogleSignInPopup",
-          `width=${width},height=${height},left=${left},top=${top},status=no,toolbar=no,menubar=no,location=yes`
-        );
-
-        if (popup) {
-          setIsLoading(false);
-          return;
-        }
-        setErrorMessage("Jendela popup Google diblokir peramban. Izinkan popup untuk melanjutkan.");
-        setIsLoading(false);
-        return;
-      } catch {
-        setErrorMessage("Gagal membuka jendela otentikasi Google.");
-        setIsLoading(false);
-        return;
-      }
+    if (!email.trim() || !email.includes("@")) {
+      setErrorMessage("Mohon masukkan alamat email yang valid.");
+      return;
+    }
+    if (password.length < 6) {
+      setErrorMessage("Kata sandi minimal 6 karakter.");
+      return;
+    }
+    if (mode === "daftar" && !fullName.trim()) {
+      setErrorMessage("Mohon isi nama lengkap penanggung jawab.");
+      return;
     }
 
-    // 2. Fallback resmi: Firebase Google Auth (verifikasi ID token ke server)
-    const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
-    if (apiKey && !apiKey.startsWith("AIzaSyDemo") && apiKey.length > 20) {
-      try {
-        const result = await signInWithPopup(auth, googleProvider);
-        const firebaseUser = result.user;
-        const idToken = await firebaseUser.getIdToken();
+    setIsLoading(true);
+    try {
+      const res = await fetch("/api/auth/customer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: mode === "daftar" ? "register" : "login",
+          email: email.trim(),
+          password,
+          name: fullName.trim(),
+          institution: institution.trim(),
+          phone: phone.trim(),
+        }),
+      });
 
-        const verifyRes = await fetch("/api/auth/customer", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ idToken }),
-        });
-
-        const data = await verifyRes.json();
-        if (!verifyRes.ok || !data.success || !data.user) {
-          setErrorMessage(data.message || "Verifikasi sesi Google di server gagal.");
-          setIsLoading(false);
-          return;
-        }
-
-        const loggedIn = loginWithGoogle({
-          email: data.user.email,
-          name: data.user.name,
-          photoUrl: data.user.photoUrl,
-          googleId: data.user.googleId,
-          uid: data.user.id,
-          isProfileComplete: false,
-        });
-        onClose();
-        if (onSuccess && loggedIn) onSuccess(loggedIn);
-        router.push("/pelanggan");
-        setIsLoading(false);
-        return;
-      } catch {
-        setErrorMessage("Login Google dibatalkan atau gagal terhubung ke layanan Firebase.");
-        setIsLoading(false);
+      const data = await res.json();
+      if (!res.ok || !data.success || !data.user) {
+        setErrorMessage(data.message || "Gagal memproses akun. Periksa kembali data Anda.");
         return;
       }
-    }
 
-    setErrorMessage(
-      "Google OAuth Client ID belum dikonfigurasi oleh Admin pada lingkungan server ini. Hubungi administrator NusaTrip untuk mengaktifkan Google SSO."
-    );
-    setIsLoading(false);
+      const loggedIn = loginWithGoogle({
+        email: data.user.email,
+        name: data.user.name,
+        institution: data.user.institution || institution.trim(),
+        phone: data.user.phone || phone.trim(),
+        photoUrl: data.user.photoUrl,
+        googleId: data.user.googleId,
+        uid: data.user.id,
+        isProfileComplete: Boolean(
+          (data.user.institution || institution.trim()) && (data.user.phone || phone.trim())
+        ),
+      });
+
+      onClose();
+      if (onSuccess && loggedIn) onSuccess(loggedIn);
+      router.push("/pelanggan");
+    } catch {
+      setErrorMessage("Gagal terhubung ke server autentikasi. Silakan coba lagi.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={initialMode === "daftar" ? "Daftar dengan Akun Google" : "Masuk Akun Pelanggan NusaTrip"}
+      title={mode === "daftar" ? "Daftar Akun Pelanggan NusaTrip" : "Masuk Akun Pelanggan NusaTrip"}
       maxWidth="md"
     >
       <div className="space-y-4 text-xs">
@@ -201,41 +148,156 @@ export function GoogleSSOModal({
           </div>
         )}
 
-        <div className="p-4 rounded-2xl bg-[var(--surface-page)] border border-[var(--border-subtle)] space-y-2.5">
-          <div className="flex items-center gap-2 text-indigo-600 dark:text-indigo-400 font-bold">
-            <ShieldCheck className="w-4 h-4 shrink-0" />
-            <span>Single Sign-On (SSO) Resmi Akun Google</span>
+        <form onSubmit={handleSubmit} className="space-y-3.5">
+          {mode === "daftar" && (
+            <>
+              <div>
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+                  Nama Lengkap / Penanggung Jawab *
+                </label>
+                <div className="relative">
+                  <User className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+                  <input
+                    type="text"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Contoh: Cindy Permatasari"
+                    className="w-full h-10 pl-9 pr-3 rounded-xl border border-[var(--border-default)] bg-[var(--surface-page)] text-xs text-[var(--text-primary)] font-medium focus:border-[var(--brand-primary)] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+                    Nama Instansi (Opsional)
+                  </label>
+                  <div className="relative">
+                    <Building2 className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+                    <input
+                      type="text"
+                      value={institution}
+                      onChange={(e) => setInstitution(e.target.value)}
+                      placeholder="PT / Sekolah / Komunitas"
+                      className="w-full h-10 pl-9 pr-3 rounded-xl border border-[var(--border-default)] bg-[var(--surface-page)] text-xs text-[var(--text-primary)] font-medium focus:border-[var(--brand-primary)] focus:outline-none"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+                    No. WhatsApp (Opsional)
+                  </label>
+                  <div className="relative">
+                    <Phone className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+                    <input
+                      type="text"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="081234567890"
+                      className="w-full h-10 pl-9 pr-3 rounded-xl border border-[var(--border-default)] bg-[var(--surface-page)] text-xs text-[var(--text-primary)] font-medium focus:border-[var(--brand-primary)] focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+
+          <div>
+            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+              Alamat Email *
+            </label>
+            <div className="relative">
+              <Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="nama@instansi.com"
+                className="w-full h-10 pl-9 pr-3 rounded-xl border border-[var(--border-default)] bg-[var(--surface-page)] text-xs text-[var(--text-primary)] font-medium focus:border-[var(--brand-primary)] focus:outline-none"
+              />
+            </div>
           </div>
-          <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-            Demi keamanan data rombongan, dokumen SPK kru, dan transaksi Escrow, autentikasi pelanggan
-            NusaTrip menggunakan verifikasi kriptografis Akun Google dengan sesi server terenkripsi
-            (<code className="font-mono">HttpOnly</code>).
-          </p>
-          <ul className="space-y-1 text-[11px] text-[var(--text-muted)] pt-1">
-            <li className="flex items-center gap-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-              <span>Akses pengajuan Paket Kustom B2B &amp; Ruang Nego</span>
-            </li>
-            <li className="flex items-center gap-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-              <span>Travel Command Center H-7, Kartu VIP &amp; Live GPS Bus</span>
-            </li>
-          </ul>
+
+          <div>
+            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+              Kata Sandi (Min. 6 Karakter) *
+            </label>
+            <div className="relative">
+              <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+              <input
+                type={showPassword ? "text" : "password"}
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Masukkan kata sandi"
+                className="w-full h-10 pl-9 pr-10 rounded-xl border border-[var(--border-default)] bg-[var(--surface-page)] text-xs text-[var(--text-primary)] font-medium focus:border-[var(--brand-primary)] focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
+
+          <Button
+            type="submit"
+            size="lg"
+            variant="gradient"
+            disabled={isLoading}
+            className="w-full h-11 text-xs font-bold shadow-md"
+          >
+            <span>
+              {isLoading
+                ? "Memproses..."
+                : mode === "daftar"
+                ? "Daftar & Masuk ke Dasbor"
+                : "Masuk ke Dasbor Pelanggan"}
+            </span>
+          </Button>
+        </form>
+
+        <div className="text-center pt-1 text-xs text-[var(--text-secondary)]">
+          {mode === "masuk" ? (
+            <>
+              <span>Belum punya akun? </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setErrorMessage(null);
+                  setMode("daftar");
+                }}
+                className="font-bold text-[var(--brand-primary)] hover:underline"
+              >
+                Daftar Sekarang
+              </button>
+            </>
+          ) : (
+            <>
+              <span>Sudah punya akun? </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setErrorMessage(null);
+                  setMode("masuk");
+                }}
+                className="font-bold text-[var(--brand-primary)] hover:underline"
+              >
+                Masuk
+              </button>
+            </>
+          )}
         </div>
 
-        <button
-          type="button"
-          onClick={handleGoogleLogin}
-          disabled={isLoading}
-          className="w-full h-11 px-4 rounded-xl border border-[var(--border-default)] bg-[var(--surface-card)] hover:bg-[var(--surface-page)] hover:border-indigo-500 text-[var(--text-primary)] font-bold text-xs flex items-center justify-center gap-2.5 transition-all shadow-xs disabled:opacity-50"
-        >
-          <GoogleGIcon className="w-4 h-4 shrink-0" />
-          <span>{isLoading ? "Menghubungkan ke Google..." : "Lanjutkan dengan Akun Google"}</span>
-        </button>
-
         <div className="pt-2 border-t border-[var(--border-subtle)] flex items-center justify-center gap-1.5 text-[11px] text-[var(--text-muted)]">
-          <Lock className="w-3.5 h-3.5 text-emerald-600" />
-          <span>Verifikasi token langsung di server NusaTrip</span>
+          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+          <span>Kata sandi terenkripsi scrypt &amp; sesi server HttpOnly</span>
         </div>
       </div>
     </Modal>
