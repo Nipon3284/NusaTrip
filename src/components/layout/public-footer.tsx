@@ -1,9 +1,14 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
 import { Logo } from "@/components/ui/logo";
 import { ShieldCheck, Award } from "lucide-react";
+import { useCustomerAuth } from "@/lib/data/tour-store";
 
 export function PublicFooter() {
+  const customerAuth = useCustomerAuth();
+
   return (
     <footer className="relative bg-gradient-to-b from-[#0a0f1d] via-[#070b14] to-[#04060b] text-xs text-slate-400 mt-auto overflow-hidden border-t border-slate-800/80">
       {/* Ethereal Top Accent Hairline Glow */}
@@ -83,16 +88,20 @@ export function PublicFooter() {
                   Dasbor Pelanggan
                 </Link>
               </li>
-              <li>
-                <Link href="/lacak-pesanan" className="text-slate-400 hover:text-cyan-300 transition-colors">
-                  Pusat Kendali Perjalanan H-7
-                </Link>
-              </li>
-              <li>
-                <Link href="/lacak-pesanan" className="text-slate-400 hover:text-cyan-300 transition-colors">
-                  Lacak GPS Bus Real-Time
-                </Link>
-              </li>
+              {customerAuth && (
+                <>
+                  <li>
+                    <Link href="/lacak-pesanan" className="text-slate-400 hover:text-cyan-300 transition-colors">
+                      Pusat Kendali Perjalanan H-7
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/lacak-pesanan" className="text-slate-400 hover:text-cyan-300 transition-colors">
+                      Lacak GPS Bus Real-Time
+                    </Link>
+                  </li>
+                </>
+              )}
               <li>
                 <Link href="/pelanggan" className="text-slate-400 hover:text-cyan-300 transition-colors">
                   Unduh LPJ & Faktur Pajak

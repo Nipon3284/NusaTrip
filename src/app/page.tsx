@@ -451,64 +451,48 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Quick Order Tracker Floating Card */}
-            <div
-              className={`mt-12 max-w-xl mx-auto p-4 sm:p-5 rounded-2xl border shadow-xl space-y-3 ${
-                isDark
-                  ? "bg-[var(--surface-card)]/95 backdrop-blur-md border-[var(--border-default)]"
-                  : "bg-[var(--surface-card)] border-[var(--border-subtle)]"
-              }`}
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">
-                  <QrCode className="w-4 h-4 text-indigo-600" />
-                  <span>Lacak Pesanan / Command Center Perjalanan</span>
-                </span>
-                {customerAuth ? (
+            {/* Quick Order Tracker Floating Card — Hanya tampil untuk pelanggan yang sudah login */}
+            {customerAuth && (
+              <div
+                className={`mt-12 max-w-xl mx-auto p-4 sm:p-5 rounded-2xl border shadow-xl space-y-3 ${
+                  isDark
+                    ? "bg-[var(--surface-card)]/95 backdrop-blur-md border-[var(--border-default)]"
+                    : "bg-[var(--surface-card)] border-[var(--border-subtle)]"
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">
+                    <QrCode className="w-4 h-4 text-indigo-600" />
+                    <span>Lacak Pesanan / Command Center Perjalanan</span>
+                  </span>
                   <span className="text-[10px] text-emerald-600 font-semibold bg-emerald-50 px-2 py-0.5 rounded">
                     Sesi Pelanggan Aktif
                   </span>
-                ) : (
-                  <span className="text-[10px] text-amber-700 font-semibold bg-amber-50 border border-amber-200 px-2 py-0.5 rounded flex items-center gap-1">
-                    <Lock className="w-3 h-3 text-amber-600" />
-                    <span>Khusus Pelanggan Terdaftar</span>
-                  </span>
-                )}
-              </div>
+                </div>
 
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  placeholder="Masukkan Nomor Order (contoh: LEAD-1234)..."
-                  value={quickSearchId}
-                  onChange={(e) => setQuickSearchId(e.target.value)}
-                  className="flex-1 h-10 px-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--surface-page)] text-xs font-mono font-bold text-[var(--text-primary)]"
-                />
-                {customerAuth ? (
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="Masukkan Nomor Order (contoh: LEAD-1234)..."
+                    value={quickSearchId}
+                    onChange={(e) => setQuickSearchId(e.target.value)}
+                    className="flex-1 h-10 px-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--surface-page)] text-xs font-mono font-bold text-[var(--text-primary)]"
+                  />
                   <Link href={`/lacak-pesanan${quickSearchId ? `?id=${quickSearchId}` : ""}`}>
                     <Button size="md" variant="gradient" className="text-xs font-bold shrink-0">
                       Lacak Trip
                     </Button>
                   </Link>
-                ) : (
-                  <Button
-                    size="md"
-                    variant="gradient"
-                    onClick={() => setIsGoogleModalOpen(true)}
-                    className="text-xs font-bold shrink-0"
-                  >
-                    Lacak Trip
-                  </Button>
-                )}
-              </div>
+                </div>
 
-              <div className="flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
-                <span>Belum punya nomor pesanan?</span>
-                <Link href="/kustom-trip" className="text-indigo-600 font-semibold hover:underline">
-                  Rancang Trip B2B Sekarang
-                </Link>
+                <div className="flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
+                  <span>Belum punya nomor pesanan?</span>
+                  <Link href="/kustom-trip" className="text-indigo-600 font-semibold hover:underline">
+                    Rancang Trip B2B Sekarang
+                  </Link>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </section>
 
