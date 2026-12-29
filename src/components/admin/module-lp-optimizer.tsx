@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import {
   Play,
   CheckCircle2,
@@ -24,6 +24,7 @@ import {
   Search,
   X,
   Inbox,
+  Sigma,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -35,6 +36,11 @@ import {
   useZones,
   type CustomerLeadItem,
 } from "@/lib/data/tour-store";
+import {
+  computeLpRecommendation,
+  resolveHotelStar,
+  resolveZoneForLead,
+} from "@/lib/lp/recommendation";
 import type { AdminTab } from "./admin-sidebar";
 
 function formatRupiah(num: number): string {
@@ -63,71 +69,24 @@ function getLeadStatusMeta(status: CustomerLeadItem["status"]): {
   }
 }
 
-function resolveHotelStar(hotel?: string): "Bintang 2" | "Bintang 3" | "Bintang 4" {
-  const hotelStr = (hotel || "").toLowerCase();
-  if (hotelStr.includes("4") || hotelStr.includes("5")) return "Bintang 4";
-  if (hotelStr.includes("2")) return "Bintang 2";
-  return "Bintang 3";
-}
-
-function resolveZoneForLead(
-  lead: CustomerLeadItem | null,
-  zones: ReturnType<typeof useZones>
-): string {
-  const activeZones = zones.filter((z) => z.isActive);
-  if (activeZones.length === 0) return "Zona Borobudur & Magelang";
-  if (!lead) return activeZones[0].name;
-
-  const dest = (lead.destination || "").toLowerCase();
-  const cityMatches = activeZones.filter(
-    (z) =>
-      z.destinationCity.toLowerCase() === dest ||
-      z.name.toLowerCase().includes(dest)
-  );
-  const pool = cityMatches.length > 0 ? cityMatches : activeZones;
-
-  // Skor kecocokan titik wisata pilihan pelanggan terhadap anchor zona
-  const spotTokens = (lead.selectedSpots || [])
-    .join(" ")
-    .toLowerCase()
-    .split(/[^a-z0-9]+/)
-    .filter((t) => t.length >= 4);
-
-  if (spotTokens.length > 0) {
-    let bestZone = pool[0];
-    let bestScore = -1;
-    for (const z of pool) {
-      const haystack = `${z.name} ${z.anchorName} ${z.description || ""}`.toLowerCase();
-      const score = spotTokens.reduce((acc, tok) => acc + (haystack.includes(tok) ? 1 : 0), 0);
-      if (score > bestScore) {
-        bestScore = score;
-        bestZone = z;
-      }
-    }
-    return bestZone.name;
-  }
-
-  return pool[0].name;
-}
-
 interface ModuleLpOptimizerProps {
-  onSelectTab?: (tab: AdminTab) => void;
+  onSelectTab?: (tab: AdminTab, leadId?: string) => void;
+  onOpenLpMath?: (leadId: string) => void;
   initialLeadId?: string;
 }
 
-export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimizerProps) {
+export function ModuleLpOptimizer({ onSelectTab, onOpenLpMath, initialLeadId }: ModuleLpOptimizerProps) {
   const partners = usePartners();
   const leads = useCustomerLeads();
   const zones = useZones();
 
   // Selected Lead & Queue Filter State
-  const [selectedLeadId, setSelectedLeadId] = useState<string>("");
-  const [hasInitialized, setHasInitialized] = useState<boolean>(false);
+  const [selectedLeadId, setSelectedLeadId] = useState<string>(initialLeadId || "");
   const [leadSearchQuery, setLeadSearchQuery] = useState<string>("");
   const [leadFilterMode, setLeadFilterMode] = useState<"semua" | "belum_lp" | "sudah_lp">("semua");
 
   const [isSolving, setIsSolving] = useState<boolean>(false);
-  const [hasSolved, setHasSolved] = useState<boolean>(false);
+  const [solvedLeadId, setSolvedLeadId] = useState<string | null>(null);
   const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
   const [appliedLeadSuccess, setAppliedLeadSuccess] = useState<{
     leadId: string;
@@ -137,10 +96,20 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
   } | null>(null);
 
   // Active Selected Lead (strictly read-only from incoming order data)
+  // Diturunkan tanpa effect: pilihan eksplisit → initialLeadId → lead belum LP pertama → lead pertama.
   const activeSelectedLead = useMemo(() => {
-    if (!selectedLeadId) return null;
-    return leads.find((l) => l.id === selectedLeadId) || null;
-  }, [leads, selectedLeadId]);
+    if (leads.length === 0) return null;
+    return (
+      leads.find((l) => l.id === selectedLeadId) ??
+      leads.find((l) => l.id === initialLeadId) ??
+      leads.find((l) => !l.allocatedVendors) ??
+      leads[0]
+    );
+  }, [leads, selectedLeadId, initialLeadId]);
+
+  // Status "sudah dihitung" terikat pada ID lead yang dihitung, sehingga otomatis
+  // kembali false ketika berpindah pesanan.
+  const hasSolved = Boolean(activeSelectedLead && solvedLeadId === activeSelectedLead.id);
 
   // Derived immutable parameters from the selected incoming order
   const selectedZone = useMemo(
@@ -152,6 +121,21 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
   const targetHotelStar = resolveHotelStar(activeSelectedLead?.hotel);
   const targetRevenue =
     activeSelectedLead?.customerBid || activeSelectedLead?.budget || 0;
+
+  // Pesanan dengan LP terkunci menampilkan hasil LP yang sudah tersimpan/diterapkan
+  const lockedVendors = activeSelectedLead?.allocatedVendors ?? null;
+  const lockedCrew = activeSelectedLead?.assignedCrew ?? null;
+  const isLpLocked = Boolean(lockedVendors);
+  const lockedTotalCost =
+    isLpLocked &&
+    typeof activeSelectedLead?.bottomLineCost === "number" &&
+    activeSelectedLead.bottomLineCost > 0
+      ? activeSelectedLead.bottomLineCost
+      : null;
+  const lockedNetProfit =
+    isLpLocked && typeof activeSelectedLead?.targetMargin === "number"
+      ? activeSelectedLead.targetMargin
+      : null;
 
   // Filtered lead queue for fast selection
   const pendingLpCount = useMemo(
@@ -178,35 +162,10 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
     });
   }, [leads, leadSearchQuery, leadFilterMode]);
 
-  // Sync if Admin clicked "Impor ke DSS" from CRM with a specific leadId
-  useEffect(() => {
-    if (initialLeadId && leads.some((l) => l.id === initialLeadId)) {
-      setSelectedLeadId(initialLeadId);
-      setHasInitialized(true);
-      setHasSolved(false);
-    }
-  }, [initialLeadId, leads]);
-
-  // Initial load sync with first available lead
-  useEffect(() => {
-    if (!hasInitialized) {
-      if (leads.length > 0) {
-        const preferred = leads.find((l) => !l.allocatedVendors) || leads[0];
-        setSelectedLeadId(preferred.id);
-        setHasInitialized(true);
-      }
-    } else if (selectedLeadId && !leads.some((l) => l.id === selectedLeadId)) {
-      setSelectedLeadId(leads[0]?.id || "");
-      setHasSolved(false);
-    } else if (!selectedLeadId && leads.length > 0) {
-      setSelectedLeadId(leads[0].id);
-    }
-  }, [leads, hasInitialized, selectedLeadId]);
-
   const handleSelectLead = (leadId: string) => {
-    if (leadId === selectedLeadId) return;
+    if (leadId === activeSelectedLead?.id) return;
     setSelectedLeadId(leadId);
-    setHasSolved(false);
+    setSolvedLeadId(null);
     setAppliedLeadSuccess(null);
     setSaveSuccessMsg(null);
   };
@@ -218,191 +177,51 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
     );
   }, [partners, selectedZone]);
 
-  // Dynamic LP Optimization Algorithm:
-  // Objective: Min Z = Sum(Vendor Cost) while satisfying Capacity, Quality, and <= 25m transit constraints
-  // Maximize Net Profit Margin = Target Revenue - Z
-  const lpSolution = useMemo(() => {
-    // 1. Hotel Selection: Cheapest hotel that meets or exceeds requested star rating and capacity
-    const allStarHotels = activePartnersInZone
-      .filter((p) => p.category === "Hotel")
-      .filter((p) => {
-        if (targetHotelStar === "Bintang 4")
-          return (
-            p.kualifikasi_standar.includes("Bintang 4") ||
-            p.kualifikasi_standar.includes("Bintang 5")
-          );
-        if (targetHotelStar === "Bintang 3")
-          return (
-            p.kualifikasi_standar.includes("Bintang 3") ||
-            p.kualifikasi_standar.includes("Bintang 4")
-          );
-        return true;
-      });
+  // Dynamic LP Optimization Algorithm — single source of truth: src/lib/lp/recommendation.ts
+  const lpSolution = useMemo(
+    () =>
+      computeLpRecommendation({
+        partners,
+        pax: paxCount,
+        days: durationDays,
+        hotelStar: targetHotelStar,
+        zoneName: selectedZone,
+        targetRevenue,
+      }),
+    [partners, targetHotelStar, selectedZone, paxCount, durationDays, targetRevenue]
+  );
 
-    const capacityMatchedHotels = allStarHotels.filter(
-      (p) => p.kapasitas_maksimal >= paxCount && p.syarat_minimum_order <= Math.max(1, paxCount)
-    );
-    const eligibleHotels = (capacityMatchedHotels.length > 0 ? capacityMatchedHotels : allStarHotels)
-      .sort((a, b) => a.harga_modal_satuan - b.harga_modal_satuan);
-
-    const cheapestHotel = eligibleHotels[0] || {
-      id: "fallback-hotel",
-      name: "Hotel Rekanan Terkurasi Bintang 3",
-      category: "Hotel" as const,
-      zona_wisata: selectedZone,
-      kualifikasi_standar: targetHotelStar,
-      kapasitas_maksimal: 200,
-      harga_modal_satuan:
-        targetHotelStar === "Bintang 4" ? 650000 : targetHotelStar === "Bintang 3" ? 320000 : 160000,
-      syarat_minimum_order: 5,
-      waktu_tempuh_ke_wisata_menit: 12,
-      titik_koordinat: { lat: -7.6079, lng: 110.2038 },
-      status_aktif: true,
-      contact: "0812-0000-0000",
-      rating: 4.7,
-    };
-
-    // Calculate hotel rooms needed (assume twin sharing 2 pax/kamar) & nights (0 malam untuk trip 1 hari)
-    const roomsNeeded = Math.ceil(paxCount / 2);
-    const nights = durationDays <= 1 ? 0 : durationDays - 1;
-    const totalHotelCost = cheapestHotel.harga_modal_satuan * roomsNeeded * nights;
-
-    // Alternative hotel for comparison (highest price in same class to measure optimization savings)
-    const alternativeHotel =
-      eligibleHotels.length > 1 ? eligibleHotels[eligibleHotels.length - 1] : null;
-    const alternativeHotelCost = alternativeHotel
-      ? alternativeHotel.harga_modal_satuan * roomsNeeded * nights
-      : totalHotelCost * 1.5;
-
-    // 2. Restaurant Selection: Cheapest restaurant in zone with capacity >= pax and transit <= 25 min
-    const allZoneRestos = activePartnersInZone.filter(
-      (p) => p.category === "Restoran" && p.waktu_tempuh_ke_wisata_menit <= 25
-    );
-    const capacityMatchedRestos = allZoneRestos.filter(
-      (p) => p.kapasitas_maksimal >= paxCount && p.syarat_minimum_order <= Math.max(1, paxCount)
-    );
-    const eligibleRestos = (capacityMatchedRestos.length > 0 ? capacityMatchedRestos : allZoneRestos)
-      .sort((a, b) => a.harga_modal_satuan - b.harga_modal_satuan);
-
-    const cheapestResto = eligibleRestos[0] || {
-      id: "fallback-resto",
-      name: "RM Prasmanan Tradisional Rekanan",
-      category: "Restoran" as const,
-      zona_wisata: selectedZone,
-      kualifikasi_standar: "Prasmanan Tradisional",
-      kapasitas_maksimal: 250,
-      harga_modal_satuan: 28000,
-      syarat_minimum_order: 10,
-      waktu_tempuh_ke_wisata_menit: 10,
-      titik_koordinat: { lat: -7.6079, lng: 110.2038 },
-      status_aktif: true,
-      contact: "0812-0000-0001",
-      rating: 4.6,
-    };
-
-    // Meals calculation: 3 meals/day * durationDays * pax
-    const mealsPerDay = 3;
-    const totalMeals = mealsPerDay * durationDays * paxCount;
-    const totalRestoCost = cheapestResto.harga_modal_satuan * totalMeals;
-
-    // 3. Fleet Selection (0 Idle Capacity Integer Optimization)
-    let bus50 = 0;
-    let bus35 = 0;
-    let hiace15 = 0;
-    let remPax = paxCount;
-
-    if (remPax >= 100) {
-      bus50 = Math.floor(remPax / 50);
-      remPax = remPax % 50;
-    }
-    if (remPax >= 30) {
-      bus35 = 1;
-      remPax = Math.max(0, remPax - 35);
-    }
-    if (remPax > 0) {
-      hiace15 = Math.ceil(remPax / 15);
-    }
-
-    const busCostPerDay = bus50 * 4500000 + bus35 * 3200000 + hiace15 * 1200000;
-    const totalFleetCost = busCostPerDay * durationDays;
-    const fleetSeats = bus50 * 50 + bus35 * 35 + hiace15 * 15;
-    const fleetDescription = [
-      bus50 > 0 ? `${bus50} Big Bus (50 seat)` : "",
-      bus35 > 0 ? `${bus35} Medium Bus (35 seat)` : "",
-      hiace15 > 0 ? `${hiace15} Hiace (15 seat)` : "",
-    ]
-      .filter(Boolean)
-      .join(" + ");
-
-    // 4. Anchor Attraction Tickets & Heritage Tour Leader
-    const ticketCostPerPax = 50000;
-    const totalTicketCost = ticketCostPerPax * paxCount;
-    const guideRatePerDay = 400000;
-    const totalGuideCost = guideRatePerDay * durationDays;
-
-    // Total LP Minimization Cost (Z-Minimum)
-    const totalLpCost =
-      totalHotelCost + totalRestoCost + totalFleetCost + totalTicketCost + totalGuideCost;
-
-    // Traditional Baseline (Without LP optimization - e.g. using higher tier vendors + random fleets)
-    const baselineCost = Math.round(
-      alternativeHotelCost +
-        totalRestoCost * 1.35 +
-        totalFleetCost * 1.25 +
-        totalTicketCost +
-        totalGuideCost
-    );
-    const totalSavings = Math.max(0, baselineCost - totalLpCost);
-    const savingsPercentage = ((totalSavings / (baselineCost || 1)) * 100).toFixed(1);
-
-    // Net Profit & Margin for NusaTrip
-    const netProfit = targetRevenue - totalLpCost;
-    const profitMarginPercentage = ((netProfit / (targetRevenue || 1)) * 100).toFixed(1);
-
-    return {
-      cheapestHotel,
-      totalHotelCost,
-      roomsNeeded,
-      nights,
-      alternativeHotel,
-      alternativeHotelCost,
-      cheapestResto,
-      totalRestoCost,
-      totalMeals,
-      totalFleetCost,
-      fleetDescription,
-      fleetSeats,
-      totalTicketCost,
-      totalGuideCost,
-      totalLpCost,
-      baselineCost,
-      totalSavings,
-      savingsPercentage,
-      netProfit,
-      profitMarginPercentage,
-    };
-  }, [
-    activePartnersInZone,
-    targetHotelStar,
-    selectedZone,
-    paxCount,
-    durationDays,
-    targetRevenue,
-  ]);
+  const showResult = hasSolved || isLpLocked;
+  const effectiveTotalCost = lockedTotalCost ?? lpSolution.totalLpCost;
+  const effectiveNetProfit = lockedNetProfit ?? lpSolution.netProfit;
+  const effectiveMarginPct = (
+    (effectiveNetProfit / (targetRevenue || 1)) *
+    100
+  ).toFixed(1);
+  const effectiveTotalSavings = Math.max(0, lpSolution.baselineCost - effectiveTotalCost);
+  const effectiveSavingsPct = (
+    (effectiveTotalSavings / (lpSolution.baselineCost || 1)) *
+    100
+  ).toFixed(1);
 
   const handleRunSolver = () => {
     if (!activeSelectedLead || isSolving) return;
+    const targetLeadId = activeSelectedLead.id;
     setIsSolving(true);
     setSaveSuccessMsg(null);
     setAppliedLeadSuccess(null);
     setTimeout(() => {
       setIsSolving(false);
-      setHasSolved(true);
+      setSolvedLeadId(targetLeadId);
     }, 350);
   };
 
   // Apply LP Result directly to Customer Lead (Stores Z-Min, targetMargin, and allocatedVendors)
   const handleApplyToLead = async () => {
+    if (isLpLocked) {
+      alert("Hasil LP untuk pesanan ini sudah terkunci dan tidak perlu diterapkan ulang.");
+      return;
+    }
     if (!hasSolved) {
       alert('Silakan tekan tombol "Hitung Rekomendasi LP" terlebih dahulu.');
       return;
@@ -512,7 +331,7 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
   };
 
   const handleSaveToCatalog = () => {
-    if (!hasSolved) {
+    if (!showResult) {
       alert('Silakan tekan tombol "Hitung Rekomendasi LP" terlebih dahulu.');
       return;
     }
@@ -559,17 +378,31 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
           </p>
         </div>
 
-        <Button
-          variant="gradient"
-          size="md"
-          isLoading={isSolving}
-          disabled={!activeSelectedLead || isSolving}
-          onClick={handleRunSolver}
-          className="gap-2 text-xs font-semibold shadow-xs shrink-0"
-        >
-          <Play className="w-4 h-4 fill-current" />
-          <span>Hitung Rekomendasi LP</span>
-        </Button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {/* Detail perhitungan hanya tersedia setelah hasil Rekomendasi LP selesai dihitung */}
+          {activeSelectedLead && showResult && onOpenLpMath && (
+            <Button
+              variant="outline"
+              size="md"
+              onClick={() => onOpenLpMath(activeSelectedLead.id)}
+              className="gap-2 text-xs font-semibold"
+            >
+              <Sigma className="w-4 h-4 text-indigo-600" />
+              <span>Lihat Perhitungan Matematis</span>
+            </Button>
+          )}
+          <Button
+            variant="gradient"
+            size="md"
+            isLoading={isSolving}
+            disabled={!activeSelectedLead || isSolving || isLpLocked}
+            onClick={handleRunSolver}
+            className="gap-2 text-xs font-semibold shadow-xs shrink-0"
+          >
+            <Play className="w-4 h-4 fill-current" />
+            <span>{isLpLocked ? "LP Sudah Terkunci" : "Hitung Rekomendasi LP"}</span>
+          </Button>
+        </div>
       </div>
 
       {/* 2-Column Section: Left Order Queue & Locked Specs (5 cols) + Right Optimization Output (7 cols) */}
@@ -671,7 +504,7 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
               className="space-y-2 max-h-64 overflow-y-auto pr-1"
             >
               {filteredLeads.map((lead) => {
-                const isSelected = lead.id === selectedLeadId;
+                const isSelected = lead.id === activeSelectedLead?.id;
                 const statusMeta = getLeadStatusMeta(lead.status);
                 const hasLpLocked = Boolean(lead.allocatedVendors);
                 const offerValue = lead.customerBid || lead.budget || 0;
@@ -873,10 +706,14 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
               </span>
               <div className="mt-2">
                 <div className="text-xl font-extrabold text-indigo-600">
-                  {hasSolved ? formatRupiah(lpSolution.totalLpCost) : "Rp 0"}
+                  {showResult ? formatRupiah(effectiveTotalCost) : "Rp 0"}
                 </div>
                 <span className="text-[10px] text-[var(--text-muted)] block mt-0.5">
-                  {hasSolved ? "Modal terendah matematis" : "Menunggu tombol Hitung"}
+                  {isLpLocked
+                    ? "Z-Min terkunci pada pesanan ini"
+                    : showResult
+                    ? "Modal terendah matematis"
+                    : "Menunggu tombol Hitung"}
                 </span>
               </div>
             </div>
@@ -888,15 +725,15 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
                   Efisiensi Penghematan
                 </span>
                 <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.2 rounded">
-                  {hasSolved ? `-${lpSolution.savingsPercentage}%` : "0%"}
+                  {showResult ? `-${effectiveSavingsPct}%` : "0%"}
                 </span>
               </div>
               <div className="mt-2">
                 <div className="text-xl font-extrabold text-emerald-600">
-                  {hasSolved ? formatRupiah(lpSolution.totalSavings) : "Rp 0"}
+                  {showResult ? formatRupiah(effectiveTotalSavings) : "Rp 0"}
                 </div>
                 <span className="text-[10px] text-emerald-700/80 block mt-0.5">
-                  {hasSolved ? "Terselamatkan vs tarif normal" : "Menunggu kalkulasi LP"}
+                  {showResult ? "Terselamatkan vs tarif normal" : "Menunggu kalkulasi LP"}
                 </span>
               </div>
             </div>
@@ -904,9 +741,9 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
             {/* Net Profit Margin Perusahaan */}
             <div
               className={`p-4 rounded-xl border shadow-xs flex flex-col justify-between ${
-                !hasSolved
+                !showResult
                   ? "border-[var(--border-subtle)] bg-[var(--surface-card)]"
-                  : lpSolution.netProfit >= 0
+                  : effectiveNetProfit >= 0
                   ? "border-indigo-200 bg-gradient-to-br from-indigo-50/80 to-cyan-50/50"
                   : "border-rose-200 bg-rose-50/50"
               }`}
@@ -917,36 +754,38 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
                 </span>
                 <span
                   className={`text-[10px] font-extrabold px-1.5 py-0.2 rounded border ${
-                    !hasSolved
+                    !showResult
                       ? "text-[var(--text-muted)] bg-[var(--surface-page)] border-[var(--border-subtle)]"
-                      : lpSolution.netProfit >= 0
+                      : effectiveNetProfit >= 0
                       ? "text-emerald-600 bg-white border-indigo-200"
                       : "text-rose-600 bg-white border-rose-200"
                   }`}
                 >
-                  {!hasSolved
+                  {!showResult
                     ? "0% Margin"
-                    : lpSolution.netProfit >= 0
-                    ? `+${lpSolution.profitMarginPercentage}% Margin`
+                    : effectiveNetProfit >= 0
+                    ? `+${effectiveMarginPct}% Margin`
                     : "Defisit"}
                 </span>
               </div>
               <div className="mt-2">
                 <div
                   className={`text-xl font-black ${
-                    !hasSolved
+                    !showResult
                       ? "text-[var(--text-muted)]"
-                      : lpSolution.netProfit >= 0
+                      : effectiveNetProfit >= 0
                       ? "text-indigo-700"
                       : "text-rose-600"
                   }`}
                 >
-                  {hasSolved ? formatRupiah(lpSolution.netProfit) : "Rp 0"}
+                  {showResult ? formatRupiah(effectiveNetProfit) : "Rp 0"}
                 </div>
                 <span className="text-[10px] text-[var(--text-muted)] block mt-0.5">
-                  {!hasSolved
+                  {isLpLocked
+                    ? "Laba terkunci dari hasil LP tersimpan"
+                    : !showResult
                     ? "Menunggu kalkulasi solver"
-                    : lpSolution.netProfit >= 0
+                    : effectiveNetProfit >= 0
                     ? "Keuntungan riil perusahaan"
                     : "Di bawah modal dasar vendor"}
                 </span>
@@ -955,18 +794,21 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
           </div>
 
           {/* SENSITIVITY & PROFITABILITY EVALUATION BANNER */}
-          {hasSolved && (lpSolution.netProfit >= 0 ? (
+          {showResult && (effectiveNetProfit >= 0 ? (
             <div className="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/50 text-xs flex items-start gap-3">
               <TrendingUp className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
               <div className="space-y-0.5">
                 <span className="font-bold text-emerald-900 block">
-                  Peluang Keuntungan Tinggi (+{lpSolution.profitMarginPercentage}% Margin):
+                  {isLpLocked
+                    ? `Hasil LP Tersimpan (+${effectiveMarginPct}% Margin):`
+                    : `Peluang Keuntungan Tinggi (+${effectiveMarginPct}% Margin):`}
                 </span>
                 <p className="text-[11px] text-emerald-800 leading-relaxed">
                   Dengan memilih kombinasi mitra termurah ini, perusahaan mengamankan keuntungan bersih sebesar{" "}
-                  <strong>{formatRupiah(lpSolution.netProfit)}</strong> tanpa menurunkan kelas fasilitas (
+                  <strong>{formatRupiah(effectiveNetProfit)}</strong> tanpa menurunkan kelas fasilitas (
                   {targetHotelStar}) yang diminta pelanggan{" "}
                   {activeSelectedLead ? <strong>{activeSelectedLead.name}</strong> : ""}.
+                  {isLpLocked ? " Nilai ini merupakan hasil yang sudah diterapkan dan dikunci pada pesanan." : ""}
                 </p>
               </div>
             </div>
@@ -975,11 +817,11 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
               <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
               <div className="space-y-0.5">
                 <span className="font-bold text-rose-900 block">
-                  Peringatan Rugi / Di Bawah Modal (Defisit {formatRupiah(Math.abs(lpSolution.netProfit))}):
+                  Peringatan Rugi / Di Bawah Modal (Defisit {formatRupiah(Math.abs(effectiveNetProfit))}):
                 </span>
                 <p className="text-[11px] text-rose-800 leading-relaxed">
                   Plafon tawaran klien ({formatRupiah(targetRevenue)}) tidak mencukupi modal minimum (
-                  {formatRupiah(lpSolution.totalLpCost)}). Terapkan Z-Min ini ke pesanan dan berikan Counter-Offer
+                  {formatRupiah(effectiveTotalCost)}). Terapkan Z-Min ini ke pesanan dan berikan Counter-Offer
                   ke klien di Ruang Negosiasi.
                 </p>
               </div>
@@ -994,7 +836,9 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
                   Kombinasi Paket Wisata Paling Ekonomis (Rekomendasi LP)
                 </h3>
                 <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                  {hasSolved
+                  {isLpLocked
+                    ? `Hasil LP yang sudah diterapkan dan dikunci pada pesanan ini di ${selectedZone}`
+                    : showResult
                     ? `Rincian alokasi mitra terpilih dengan harga modal satuan terendah di ${selectedZone}`
                     : `Tekan tombol "Hitung Rekomendasi LP" untuk mengalkulasi kombinasi mitra termurah di ${selectedZone}`}
                 </p>
@@ -1002,16 +846,24 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
 
               <span
                 className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                  hasSolved
-                    ? "text-emerald-700 bg-emerald-100 border-emerald-200"
+                  showResult
+                    ? lpSolution.allConstraintsSatisfied
+                      ? "text-emerald-700 bg-emerald-100 border-emerald-200"
+                      : "text-amber-800 bg-amber-100 border-amber-200"
                     : "text-[var(--text-muted)] bg-[var(--surface-page)] border-[var(--border-subtle)]"
                 }`}
               >
-                {hasSolved ? "100% Feasible Constraints" : "Belum Dihitung"}
+                {isLpLocked
+                  ? "LP Terkunci · Hasil Diterapkan"
+                  : showResult
+                  ? lpSolution.allConstraintsSatisfied
+                    ? "100% Feasible Constraints"
+                    : "Ada Fallback Vendor"
+                  : "Belum Dihitung"}
               </span>
             </div>
 
-            {!hasSolved ? (
+            {!showResult ? (
               <div className="p-8 rounded-xl border border-dashed border-[var(--border-default)] bg-[var(--surface-page)] text-center space-y-3">
                 <div className="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
                   <Play className="w-5 h-5" />
@@ -1043,6 +895,135 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
                   </div>
                 )}
               </div>
+            ) : isLpLocked && lockedVendors ? (
+            <div className="space-y-3 text-xs">
+              <div className="p-3 rounded-xl border border-emerald-200 bg-emerald-50/60 flex items-start gap-2.5">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                <div className="space-y-0.5">
+                  <span className="font-bold text-emerald-900 block">
+                    Hasil LP Tersimpan &amp; Sudah Diterapkan
+                  </span>
+                  <p className="text-[11px] text-emerald-800 leading-relaxed">
+                    Menampilkan alokasi mitra yang terkunci pada pesanan ini. Modal Z-Min{" "}
+                    <strong>{formatRupiah(effectiveTotalCost)}</strong> dengan proyeksi laba bersih{" "}
+                    <strong>{formatRupiah(effectiveNetProfit)}</strong>.
+                  </p>
+                </div>
+              </div>
+
+              {/* 1. Hotel Terkunci */}
+              <div className="p-3.5 rounded-xl border border-cyan-200 bg-cyan-50/30 flex items-start gap-3">
+                <div className="p-2 rounded-lg bg-cyan-600 text-white shrink-0 mt-0.5">
+                  <Hotel className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-extrabold text-sm text-[var(--text-primary)]">
+                      {lockedVendors.hotel.name}
+                    </span>
+                    <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-cyan-100 text-cyan-800">
+                      Hotel Terpilih
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                    {lockedVendors.hotel.roomType}
+                  </p>
+                  <p className="text-[10px] text-[var(--text-muted)] mt-0.5">
+                    {lockedVendors.hotel.zone}
+                  </p>
+                </div>
+              </div>
+
+              {/* 2. Restoran Terkunci */}
+              <div className="p-3.5 rounded-xl border border-amber-200 bg-amber-50/30 flex items-start gap-3">
+                <div className="p-2 rounded-lg bg-amber-500 text-white shrink-0 mt-0.5">
+                  <Utensils className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-extrabold text-sm text-[var(--text-primary)]">
+                      {lockedVendors.restaurant.name}
+                    </span>
+                    <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-amber-100 text-amber-800">
+                      Restoran Rekanan
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                    {lockedVendors.restaurant.menu}
+                  </p>
+                  <p className="text-[10px] text-[var(--text-muted)] mt-0.5">
+                    {lockedVendors.restaurant.address}
+                  </p>
+                </div>
+              </div>
+
+              {/* 3. Armada Terkunci */}
+              <div className="p-3.5 rounded-xl border border-indigo-200 bg-indigo-50/30 flex items-start gap-3">
+                <div className="p-2 rounded-lg bg-indigo-600 text-white shrink-0 mt-0.5">
+                  <Bus className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-extrabold text-sm text-[var(--text-primary)]">
+                      {lockedVendors.transport.fleet}
+                    </span>
+                    <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-indigo-100 text-indigo-800">
+                      {lockedVendors.transport.capacity} Kursi
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                    {lockedVendors.transport.name}
+                  </p>
+                  <p className="text-[10px] text-[var(--text-muted)] mt-0.5">
+                    {lockedVendors.transport.platNo}
+                  </p>
+                </div>
+              </div>
+
+              {/* 4. Sentra Oleh-Oleh */}
+              <div className="p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-page)] flex items-start gap-2.5">
+                <div className="p-1.5 rounded-lg bg-[var(--surface-card)] text-emerald-600">
+                  <Compass className="w-4 h-4" />
+                </div>
+                <div>
+                  <span className="font-bold text-[var(--text-primary)]">
+                    {lockedVendors.souvenir.name}
+                  </span>
+                  <span className="text-[10px] text-[var(--text-muted)] block">
+                    {lockedVendors.souvenir.specialty} &bull; {lockedVendors.souvenir.zone}
+                  </span>
+                </div>
+              </div>
+
+              {lockedCrew && (
+                <div className="pt-2 border-t border-[var(--border-subtle)] grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px]">
+                  <div className="p-2 rounded-lg bg-[var(--surface-page)] border border-[var(--border-subtle)]">
+                    <span className="text-[var(--text-muted)] block">Tour Leader</span>
+                    <strong className="text-[var(--text-primary)] block truncate">
+                      {lockedCrew.tourLeader.name}
+                    </strong>
+                  </div>
+                  <div className="p-2 rounded-lg bg-[var(--surface-page)] border border-[var(--border-subtle)]">
+                    <span className="text-[var(--text-muted)] block">Dokumentasi</span>
+                    <strong className="text-[var(--text-primary)] block truncate">
+                      {lockedCrew.documentation.name}
+                    </strong>
+                  </div>
+                  <div className="p-2 rounded-lg bg-[var(--surface-page)] border border-[var(--border-subtle)]">
+                    <span className="text-[var(--text-muted)] block">Tim Medis</span>
+                    <strong className="text-[var(--text-primary)] block truncate">
+                      {lockedCrew.medic.name}
+                    </strong>
+                  </div>
+                  <div className="p-2 rounded-lg bg-[var(--surface-page)] border border-[var(--border-subtle)]">
+                    <span className="text-[var(--text-muted)] block">Pengawas Mutu</span>
+                    <strong className="text-[var(--text-primary)] block truncate">
+                      {lockedCrew.supervisor.name}
+                    </strong>
+                  </div>
+                </div>
+              )}
+            </div>
             ) : (
             <div className="space-y-2.5 text-xs">
               {/* 1. Hotel Rekomendasi */}
@@ -1056,8 +1037,16 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
                       <span className="font-extrabold text-sm text-[var(--text-primary)]">
                         {lpSolution.cheapestHotel.name}
                       </span>
-                      <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-cyan-100 text-cyan-800">
-                        Pilihan Termurah {targetHotelStar}
+                      <span
+                        className={`text-[10px] font-bold px-1.5 py-0.2 rounded ${
+                          lpSolution.hotelFallbackUsed
+                            ? "bg-amber-100 text-amber-800"
+                            : "bg-cyan-100 text-cyan-800"
+                        }`}
+                      >
+                        {lpSolution.hotelFallbackUsed
+                          ? "Fallback — Tidak Ada Mitra Lolos"
+                          : `Pilihan Termurah ${targetHotelStar}`}
                       </span>
                     </div>
                     <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
@@ -1071,7 +1060,9 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
                     {formatRupiah(lpSolution.totalHotelCost)}
                   </span>
                   <span className="text-[10px] text-emerald-600 font-semibold">
-                    Hemat vs Alternatif {lpSolution.alternativeHotel ? formatRupiah(lpSolution.alternativeHotelCost - lpSolution.totalHotelCost) : ""}
+                    {lpSolution.alternativeHotel
+                      ? `Hemat vs Alternatif ${formatRupiah(lpSolution.alternativeHotelCost - lpSolution.totalHotelCost)}`
+                      : "Alternatif baseline: 1,5 × tarif hotel"}
                   </span>
                 </div>
               </div>
@@ -1088,7 +1079,9 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
                         {lpSolution.cheapestResto.name}
                       </span>
                       <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-amber-100 text-amber-800">
-                        {lpSolution.cheapestResto.waktu_tempuh_ke_wisata_menit} Menit ke Wisata
+                        {lpSolution.restaurantFallbackUsed
+                          ? "Fallback — Tidak Ada Mitra Lolos"
+                          : `${lpSolution.cheapestResto.waktu_tempuh_ke_wisata_menit} Menit ke Wisata`}
                       </span>
                     </div>
                     <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
@@ -1116,8 +1109,16 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
                       <span className="font-extrabold text-sm text-[var(--text-primary)]">
                         {lpSolution.fleetDescription}
                       </span>
-                      <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-indigo-100 text-indigo-800">
-                        0 Kursi Kosong (Efisien)
+                      <span
+                        className={`text-[10px] font-bold px-1.5 py-0.2 rounded ${
+                          lpSolution.fleet.idleSeats === 0
+                            ? "bg-indigo-100 text-indigo-800"
+                            : "bg-amber-100 text-amber-800"
+                        }`}
+                      >
+                        {lpSolution.fleet.idleSeats === 0
+                          ? "0 Kursi Kosong (Pas)"
+                          : `${lpSolution.fleet.idleSeats} Kursi Kosong`}
                       </span>
                     </div>
                     <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
@@ -1194,7 +1195,8 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
             {/* Quick Action Buttons */}
             <div className="pt-3 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <span className="text-[11px] text-[var(--text-muted)]">
-                Solver: <strong>Simplex Bounded LP</strong> &bull; {hasSolved ? "Latensi: 11ms" : "Siaga"}
+                Solver: <strong>Simplex Bounded LP</strong> &bull;{" "}
+                {isLpLocked ? "Hasil LP tersimpan" : hasSolved ? "Latensi: 11ms" : "Siaga"}
               </span>
 
               <div className="flex flex-wrap items-center gap-2.5">
@@ -1202,7 +1204,7 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
                   variant="outline"
                   size="sm"
                   onClick={handleSaveToCatalog}
-                  disabled={!hasSolved}
+                  disabled={!showResult}
                   className="gap-1.5 text-xs font-semibold"
                 >
                   <BookmarkCheck className="w-3.5 h-3.5 text-indigo-600" />
@@ -1214,11 +1216,20 @@ export function ModuleLpOptimizer({ onSelectTab, initialLeadId }: ModuleLpOptimi
                     variant="gradient"
                     size="sm"
                     onClick={handleApplyToLead}
-                    disabled={!hasSolved}
+                    disabled={!hasSolved || isLpLocked}
                     className="gap-1.5 text-xs font-semibold shadow-xs"
                   >
-                    <ArrowRight className="w-3.5 h-3.5" />
-                    <span>Terapkan ke Pesanan {activeSelectedLead.name}</span>
+                    {isLpLocked ? (
+                      <>
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>LP Sudah Diterapkan</span>
+                      </>
+                    ) : (
+                      <>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                        <span>Terapkan ke Pesanan {activeSelectedLead.name}</span>
+                      </>
+                    )}
                   </Button>
                 ) : (
                   <Button

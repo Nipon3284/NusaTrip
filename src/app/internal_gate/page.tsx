@@ -7,6 +7,7 @@ import { ModuleCmsPackages } from "@/components/admin/module-cms-packages";
 import { ModuleLeads } from "@/components/admin/module-leads";
 import { ModuleOverview } from "@/components/admin/module-overview";
 import { ModuleLpOptimizer } from "@/components/admin/module-lp-optimizer";
+import { ModuleLpMath } from "@/components/admin/module-lp-math";
 import { ModulePayments } from "@/components/admin/module-payments";
 import { saveCustomerLeads } from "@/lib/data/tour-store";
 import { Button } from "@/components/ui/button";
@@ -42,10 +43,12 @@ export default function InternalGatePage() {
 
   const [currentTab, setCurrentTab] = useState<AdminTab>("overview");
   const [selectedLeadForLp, setSelectedLeadForLp] = useState<string | undefined>(undefined);
+  const [lpMathLeadId, setLpMathLeadId] = useState<string | null>(null);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   const handleSelectAdminTab = (tab: AdminTab, leadId?: string) => {
     if (leadId) setSelectedLeadForLp(leadId);
+    setLpMathLeadId(null);
     setCurrentTab(tab);
   };
 
@@ -233,7 +236,10 @@ export default function InternalGatePage() {
     <div className="min-h-screen flex bg-[var(--surface-page)] text-[var(--text-primary)]">
       <AdminSidebar
         currentTab={currentTab}
-        onSelectTab={setCurrentTab}
+        onSelectTab={(tab) => {
+          setLpMathLeadId(null);
+          setCurrentTab(tab);
+        }}
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
       />
@@ -242,7 +248,9 @@ export default function InternalGatePage() {
         <header className="h-16 px-6 lg:px-8 bg-[var(--surface-card)] border-b border-[var(--border-subtle)] flex items-center justify-between sticky top-0 z-20">
           <div className="text-xs font-medium text-[var(--text-secondary)] flex items-center gap-2">
             <span className="font-semibold text-[var(--text-primary)]">
-              {tabLabels[currentTab]}
+              {lpMathLeadId && currentTab === "lp-optimizer"
+                ? "Perhitungan Matematis Rekomendasi LP"
+                : tabLabels[currentTab]}
             </span>
           </div>
 
@@ -263,7 +271,24 @@ export default function InternalGatePage() {
           {currentTab === "overview" && <ModuleOverview onSelectTab={handleSelectAdminTab} />}
           {currentTab === "mitra-mapping" && <ModuleMitraMapping />}
           {currentTab === "lp-optimizer" && (
-            <ModuleLpOptimizer onSelectTab={handleSelectAdminTab} initialLeadId={selectedLeadForLp} />
+            <>
+              <div className={lpMathLeadId ? "hidden" : undefined}>
+                <ModuleLpOptimizer
+                  onSelectTab={handleSelectAdminTab}
+                  onOpenLpMath={(leadId) => {
+                    setSelectedLeadForLp(leadId);
+                    setLpMathLeadId(leadId);
+                  }}
+                  initialLeadId={selectedLeadForLp}
+                />
+              </div>
+              {lpMathLeadId && (
+                <ModuleLpMath
+                  initialLeadId={lpMathLeadId}
+                  onBack={() => setLpMathLeadId(null)}
+                />
+              )}
+            </>
           )}
           {currentTab === "leads" && <ModuleLeads onSelectTab={handleSelectAdminTab} />}
           {currentTab === "payments" && <ModulePayments />}

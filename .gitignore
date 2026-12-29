@@ -42,3 +42,7 @@ data/system-config.json
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local supabase cache & QA artifacts (may contain credentials/PII)
+supabase/.temp/
+qa-report/
