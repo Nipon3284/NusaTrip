@@ -14,7 +14,6 @@ import {
   Lock,
   Sigma,
   TrendingUp,
-  UserCheck,
   Utensils,
   X,
 } from "lucide-react";
@@ -24,7 +23,6 @@ import {
   NUSATRIP_CASE_ASSUMPTIONS,
   NUSATRIP_CASE_DATA,
   NUSATRIP_CASE_PARAMS,
-  NUSATRIP_CASE_PRICING,
   buildCaseMathContext,
   buildCasePriceSummary,
   computeCaseLeadSolution,
@@ -61,6 +59,7 @@ function Formula({
 function StepCard({
   step,
   title,
+  subtitle,
   icon: Icon,
   totalLabel,
   totalValue,
@@ -68,6 +67,7 @@ function StepCard({
 }: {
   step: string;
   title: string;
+  subtitle?: string;
   icon: React.ComponentType<{ className?: string }>;
   totalLabel?: string;
   totalValue?: string;
@@ -80,9 +80,16 @@ function StepCard({
           <span className="w-7 h-7 rounded-lg bg-indigo-600 text-white text-[11px] font-black flex items-center justify-center shrink-0">
             {step}
           </span>
-          <div className="flex items-center gap-2">
-            <Icon className="w-4 h-4 text-indigo-600 shrink-0" />
-            <h3 className="text-sm font-extrabold text-[var(--text-primary)]">{title}</h3>
+          <div>
+            <div className="flex items-center gap-2">
+              <Icon className="w-4 h-4 text-indigo-600 shrink-0" />
+              <h3 className="text-sm font-extrabold text-[var(--text-primary)]">{title}</h3>
+            </div>
+            {subtitle && (
+              <p className="text-[11px] text-[var(--text-muted)] mt-0.5 leading-relaxed">
+                {subtitle}
+              </p>
+            )}
           </div>
         </div>
         {totalValue && (
@@ -168,6 +175,35 @@ function SectionTitle({
   );
 }
 
+function SubHeading({
+  label,
+  title,
+  icon: Icon,
+}: {
+  label: string;
+  title: string;
+  icon: React.ComponentType<{ className?: string }>;
+}) {
+  return (
+    <div className="flex items-center gap-2 pt-1">
+      <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-[var(--surface-page)] border border-[var(--border-subtle)] text-indigo-700 shrink-0">
+        <Icon className="w-3 h-3" />
+      </span>
+      <span className="text-[10px] font-black uppercase tracking-wide text-indigo-700 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded">
+        {label}
+      </span>
+      <span className="text-xs font-extrabold text-[var(--text-primary)]">{title}</span>
+    </div>
+  );
+}
+
+const STEP_ITEMS = [
+  { no: "1", label: "Memilih Bus" },
+  { no: "2", label: "Memilih Hotel" },
+  { no: "3", label: "Makan, Wisata & Kru" },
+  { no: "4", label: "Total Biaya & Harga Jual" },
+] as const;
+
 export interface CaseLpMathProps {
   lead: CustomerLeadItem;
 }
@@ -176,15 +212,14 @@ export interface CaseLpMathProps {
  * Penjelasan matematis untuk pesanan studi kasus LP NusaTrip
  * (Study Tour Jawa Tengah ke Jakarta & Bandung, 175 peserta, 3 hari 2 malam).
  *
- * Alur mengikuti presentasi:
- *   1. Bus (LP relaxation per kursi + smart rounding)
- *   2. Hotel (LP relaxation per kamar + smart rounding, satu hotel per kota)
- *   3. Makan (per zona)
- *   4. Wisata (wajib + 2 tambahan termurah per kota)
- *   5. Oleh-oleh & Kru
- *   6. Rekap Z, harga penawaran, batas bawah, cek anggaran
- *   7. Analisis biaya marjinal & skenario vendor batal
- *   8. Verifikasi kendala & snapshot LP terkunci
+ * Alur utama mengikuti 4 langkah penyelesaian presentasi:
+ *   1. Memilih Bus
+ *   2. Memilih Hotel
+ *   3. Makan, Wisata, dan Kru
+ *   4. Hasil Akhir dan Keuntungan (total biaya Z → harga jual)
+ *
+ * Bagian pendukung (analisis sensitivitas, verifikasi kendala, snapshot LP terkunci,
+ * asumsi & aturan bisnis) ditempatkan setelah 4 langkah tersebut.
  */
 export function CaseLpMath({ lead }: CaseLpMathProps) {
   const isLockedCase = isNusatripCaseLead(lead) && Boolean(lead.allocatedVendors?.caseMode);
@@ -353,9 +388,28 @@ export function CaseLpMath({ lead }: CaseLpMathProps) {
         <p className="text-xs text-[var(--text-secondary)] mt-1 max-w-3xl leading-relaxed">
           Pesanan <strong>{lead.id}</strong> — {lead.name}
           {lead.institution ? ` (${lead.institution})` : ""}. Rute Jakarta–Bandung 3 hari 2 malam,
-          peserta {formatNum(pax)} orang, anggaran {formatRupiah(anggaran)}. Alur: saring vendor →
-          LP relaxation → smart rounding → total biaya Z → harga jual → cek anggaran.
+          peserta {formatNum(pax)} orang, anggaran {formatRupiah(anggaran)}.
         </p>
+
+        {/* Stepper 4 langkah penyelesaian */}
+        <div className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-2">
+          {STEP_ITEMS.map((s, idx) => (
+            <div
+              key={s.no}
+              className="flex items-center gap-2.5 p-2.5 rounded-xl border border-indigo-200 bg-indigo-50/50"
+            >
+              <span className="w-6 h-6 rounded-lg bg-indigo-600 text-white text-[11px] font-black flex items-center justify-center shrink-0">
+                {s.no}
+              </span>
+              <span className="text-[11px] font-bold text-indigo-900 leading-tight">
+                {s.label}
+              </span>
+              {idx < STEP_ITEMS.length - 1 && (
+                <span className="ml-auto text-indigo-300 text-xs hidden lg:inline">→</span>
+              )}
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Ringkasan parameter & hasil */}
@@ -379,42 +433,6 @@ export function CaseLpMath({ lead }: CaseLpMathProps) {
           label="Status Pesanan"
           value={isLockedCase ? "LP Terkunci" : "Belum Terkunci"}
           note={isLockedCase ? "Snapshot tersimpan" : "Dihitung langsung"}
-        />
-        <ParameterTile
-          symbol="P_offer"
-          label="Harga Penawaran"
-          value={formatRupiah(displayPenawaran)}
-          note={`Z × ${(NUSATRIP_CASE_PRICING.markupPenawaranPct / 100).toString().replace(".", ",")}`}
-        />
-        <ParameterTile
-          symbol="P_floor"
-          label="Harga Batas Bawah"
-          value={formatRupiah(displayBatasBawah)}
-          note={`Z × ${(NUSATRIP_CASE_PRICING.markupBatasBawahPct / 100).toString().replace(".", ",")}`}
-        />
-        <ParameterTile
-          symbol="π"
-          label="Untung Kotor (Penawaran)"
-          value={sol ? formatRupiah(sol.harga_penawaran - sol.total_modal) : "—"}
-          note={sol ? `harga ${formatRupiah(Math.round(sol.harga_penawaran / Math.max(1, pax)))} / orang` : undefined}
-        />
-        <ParameterTile
-          symbol="π_floor"
-          label="Untung Kotor (Batas Bawah)"
-          value={sol ? formatRupiah(sol.harga_batas_bawah - sol.total_modal) : "—"}
-          note={sol ? `harga ${formatRupiah(Math.round(sol.harga_batas_bawah / Math.max(1, pax)))} / orang` : undefined}
-        />
-        <ParameterTile
-          symbol="μ1"
-          label="Biaya Marjinal P+1"
-          value={ctx.marginal[0]?.tambahan !== null && ctx.marginal[0]?.tambahan !== undefined ? formatRupiah(ctx.marginal[0].tambahan) : "—"}
-          note={ctx.marginal[0]?.perubahan.join("; ") || undefined}
-        />
-        <ParameterTile
-          symbol="z/p"
-          label="Modal per Peserta"
-          value={sol ? formatRupiah(Math.round(sol.total_modal / Math.max(1, pax))) : "—"}
-          note={sol ? `Z / ${formatNum(pax)}` : undefined}
         />
       </div>
 
@@ -441,45 +459,76 @@ export function CaseLpMath({ lead }: CaseLpMathProps) {
         </div>
       )}
 
-      {/* Model matematis */}
+      {/* Cara Kerja LP (slide 3) */}
       <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5 shadow-xs space-y-4">
         <SectionTitle
           icon={Layers}
-          title="Formulasi Model Linear Programming"
-          subtitle="Tujuan: minimasi total biaya modal Z. Setiap kategori punya kendala terpisah; satu-satunya kaitan antarkategori adalah jumlah Tour Leader yang mengikuti jumlah bus."
+          title="Cara Kerja Linear Programming"
+          subtitle="Empat langkah penyelesaian: saring vendor → hitung LP & smart rounding → total biaya → harga jual."
         />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[11px]">
+          <div className="p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-page)]">
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-muted)] block">
+              Apa yang dicari?
+            </span>
+            <span className="font-bold text-[var(--text-primary)] block mt-1">
+              Jumlah bus, kamar, extra bed, dan pilihan vendor
+            </span>
+          </div>
+          <div className="p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-page)]">
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-muted)] block">
+              Apa targetnya?
+            </span>
+            <span className="font-bold text-[var(--text-primary)] block mt-1">
+              Total biaya modal (Z) sekecil mungkin
+            </span>
+          </div>
+          <div className="p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-page)]">
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-muted)] block">
+              Apa syaratnya?
+            </span>
+            <span className="font-bold text-[var(--text-primary)] block mt-1">
+              {formatNum(pax)} orang tertampung, stok cukup, Z ≤ {formatRupiah(anggaran)}
+            </span>
+          </div>
+        </div>
         <div className="space-y-2">
           <Formula className="text-xs sm:text-sm font-bold">
             min Z = C_bus + C_hotel_jakarta + C_hotel_bandung + C_makan + C_wisata + C_oleh + C_kru
           </Formula>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
-            <Formula>
-              C_bus = Σⱼ (nⱼ × tarif_busⱼ) + n_bus × honor_TL
-              <br />
-              nⱼ = ⌈P / Kⱼ⌉, nⱼ ≤ Sⱼ, hanya satu jenis bus
-              <br />
-              C_hotel_kota = kamar × tarif_kamar + extra_bed × tarif_extra_bed
-              <br />
-              kamar × K + extra_bed ≥ P, kamar ≤ S, extra_bed ≤ kamar
-              <br />
-              C_makan = Σ_zona (tarif_r × P × frekuensi_r)
-              <br />
-              K_r ≥ P
-            </Formula>
-            <Formula>
-              C_wisata = Σ_kota (Σ_wajib tarif + 2 tambahan termurah) × P
-              <br />
-              C_oleh = tarif_oleh_terpilih
-              <br />
-              C_kru = n_bus × 1.500.000 + n_kes × 1.350.000 + 2 × 1.500.000
-              <br />
-              Z ≤ A (anggaran maksimal)
-              <br />
-              Harga penawaran = Z × 125/100
-              <br />
-              Harga batas bawah = Z × 115/100
-            </Formula>
-          </div>
+          <details className="text-[11px]">
+            <summary className="cursor-pointer font-semibold text-indigo-700">
+              Lihat formulasi lengkap &amp; kendala model
+            </summary>
+            <div className="mt-2 grid grid-cols-1 lg:grid-cols-2 gap-2">
+              <Formula>
+                C_bus = Σⱼ (nⱼ × tarif_busⱼ) + n_bus × honor_TL
+                <br />
+                nⱼ = ⌈P / Kⱼ⌉, nⱼ ≤ Sⱼ, hanya satu jenis bus
+                <br />
+                C_hotel_kota = kamar × tarif_kamar + extra_bed × tarif_extra_bed
+                <br />
+                kamar × K + extra_bed ≥ P, kamar ≤ S, extra_bed ≤ kamar
+                <br />
+                C_makan = Σ_zona (tarif_r × P × frekuensi_r)
+                <br />
+                K_r ≥ P
+              </Formula>
+              <Formula>
+                C_wisata = Σ_kota (Σ_wajib tarif + 2 tambahan termurah) × P
+                <br />
+                C_oleh = tarif_oleh_terpilih
+                <br />
+                C_kru = n_bus × 1.500.000 + n_kes × 1.350.000 + 2 × 1.500.000
+                <br />
+                Z ≤ A (anggaran maksimal)
+                <br />
+                Harga penawaran = Z × 125/100
+                <br />
+                Harga batas bawah = Z × 115/100
+              </Formula>
+            </div>
+          </details>
           {lead.days && lead.days !== NUSATRIP_CASE_ASSUMPTIONS.durasiDidukungHari && (
             <div className="p-2.5 rounded-lg border border-amber-200 bg-amber-50/60 text-[11px] text-amber-800 flex items-start gap-2">
               <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
@@ -526,12 +575,13 @@ export function CaseLpMath({ lead }: CaseLpMathProps) {
         </section>
       ) : (
         <>
-          {/* 1. BUS */}
+          {/* LANGKAH 1 — BUS */}
           <StepCard
             step="1"
-            title="Langkah 1 — Memilih Bus (LP Relaxation + Smart Rounding)"
+            title="Langkah 1: Memilih Bus"
+            subtitle="Saring vendor → hitung LP per jenis bus (harga/kursi & bⱼ = P/K) → smart rounding → pilih yang termurah."
             icon={Bus}
-            totalLabel="C_bus (tanpa TL)"
+            totalLabel="Z₁ = C_bus"
             totalValue={formatRupiah(sol.rincian.bus)}
           >
             <Formula>
@@ -595,10 +645,12 @@ export function CaseLpMath({ lead }: CaseLpMathProps) {
               </table>
             </div>
             <Formula>
-              b₁ = {formatNum(sol.pax)} ÷ 59 = {(sol.pax / 59).toFixed(2).replace(".", ",")} → smart
-              rounding ⌈{(sol.pax / 59).toFixed(2).replace(".", ",")}⌉ = {Math.ceil(sol.pax / 59)} bus
+              bⱼ = {formatNum(sol.pax)} ÷ {sol.pilihan.bus.kapasitas} ={" "}
+              {(sol.pax / sol.pilihan.bus.kapasitas).toFixed(2).replace(".", ",")} → smart rounding
+              ⌈{(sol.pax / sol.pilihan.bus.kapasitas).toFixed(2).replace(".", ",")}⌉ ={" "}
+              {sol.pilihan.bus.nBus} bus
               <br />
-              C_bus = {sol.pilihan.bus.nBus} × {formatRupiah(sol.pilihan.bus.tarif)} ={" "}
+              Z₁ = {sol.pilihan.bus.nBus} × {formatRupiah(sol.pilihan.bus.tarif)} ={" "}
               {formatRupiah(sol.pilihan.bus.nBus * sol.pilihan.bus.tarif)}
               <br />
               Total dengan TL = {sol.pilihan.bus.nBus} × ({formatRupiah(sol.pilihan.bus.tarif)} +{" "}
@@ -615,25 +667,26 @@ export function CaseLpMath({ lead }: CaseLpMathProps) {
             </div>
           </StepCard>
 
-          {/* 2. HOTEL */}
+          {/* LANGKAH 2 — HOTEL */}
           <StepCard
             step="2"
-            title="Langkah 2 — Memilih Hotel (Satu Hotel per Kota, Smart Rounding Kamar + Extra Bed)"
+            title="Langkah 2: Memilih Hotel"
+            subtitle="Satu rombongan menginap di satu hotel per kota → hitung LP kamar + extra bed → smart rounding → pilih termurah."
             icon={Hotel}
-            totalLabel="C_hotel"
+            totalLabel="Z₂ = C_hotel"
             totalValue={formatRupiah(sol.rincian.hotelJakarta + sol.rincian.hotelBandung)}
           >
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
               <Formula>
-                Jakarta (hJ1): min 540.000h + 160.000e
+                Jakarta (hJ1): Min 540.000h + 160.000e
                 <br />
-                4h + e ≥ {formatNum(sol.pax)} → h = {formatNum(sol.pax)} ÷ 4 ={" "}
+                Syarat: 4h + e ≥ {formatNum(sol.pax)} → h = {formatNum(sol.pax)} ÷ 4 ={" "}
                 {(sol.pax / 4).toFixed(2).replace(".", ",")} kamar
               </Formula>
               <Formula>
-                Bandung (hB2): min 490.000h + 150.000e
+                Bandung (hB2): Min 490.000h + 150.000e
                 <br />
-                4h + e ≥ {formatNum(sol.pax)} → h = {formatNum(sol.pax)} ÷ 4 ={" "}
+                Syarat: 4h + e ≥ {formatNum(sol.pax)} → h = {formatNum(sol.pax)} ÷ 4 ={" "}
                 {(sol.pax / 4).toFixed(2).replace(".", ",")} kamar
               </Formula>
             </div>
@@ -648,14 +701,14 @@ export function CaseLpMath({ lead }: CaseLpMathProps) {
                 <div key={kota} className="rounded-xl border border-[var(--border-subtle)] overflow-hidden">
                   <div className="px-3 py-2 bg-[var(--surface-page)] border-b border-[var(--border-subtle)]">
                     <span className="text-[11px] font-extrabold text-[var(--text-primary)]">
-                      Smart Rounding Hotel {CASE_LABELS.kota[kota]} — {chosen.kode.toUpperCase()} ({chosen.nama})
+                      Pilihan {CASE_LABELS.kota[kota]} — {chosen.kode.toUpperCase()} ({chosen.nama})
                     </span>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-[11px]">
                       <thead className="bg-[var(--surface-page)] text-[var(--text-muted)]">
                         <tr>
-                          <th className="text-left font-semibold px-3 py-1.5">Pilihan</th>
+                          <th className="text-left font-semibold px-3 py-1.5">Pilihan (per malam)</th>
                           <th className="text-right font-semibold px-3 py-1.5">Kamar</th>
                           <th className="text-right font-semibold px-3 py-1.5">Extra Bed</th>
                           <th className="text-right font-semibold px-3 py-1.5">Biaya</th>
@@ -673,7 +726,7 @@ export function CaseLpMath({ lead }: CaseLpMathProps) {
                               }`}
                             >
                               <td className="px-3 py-1.5 text-[var(--text-primary)]">
-                                {r.kamar} kamar + {r.extraBed} extra bed
+                                {r.kamar} kamar{r.extraBed > 0 ? ` + ${r.extraBed} extra bed` : ""}
                                 {isChosen && (
                                   <CheckCircle2 className="inline w-3 h-3 text-emerald-600 ml-1.5" />
                                 )}
@@ -692,15 +745,15 @@ export function CaseLpMath({ lead }: CaseLpMathProps) {
             </div>
 
             <Formula>
-              Hotel Jakarta = {sol.pilihan.hotel.jakarta.kamar} × {formatRupiah(sol.pilihan.hotel.jakarta.tarif)} +{" "}
+              Jakarta = {sol.pilihan.hotel.jakarta.kamar} × {formatRupiah(sol.pilihan.hotel.jakarta.tarif)} +{" "}
               {sol.pilihan.hotel.jakarta.extraBed} × {formatRupiah(sol.pilihan.hotel.jakarta.extraBedTarif)} ={" "}
               {formatRupiah(sol.pilihan.hotel.jakarta.biaya)}
               <br />
-              Hotel Bandung = {sol.pilihan.hotel.bandung.kamar} × {formatRupiah(sol.pilihan.hotel.bandung.tarif)} +{" "}
+              Bandung = {sol.pilihan.hotel.bandung.kamar} × {formatRupiah(sol.pilihan.hotel.bandung.tarif)} +{" "}
               {sol.pilihan.hotel.bandung.extraBed} × {formatRupiah(sol.pilihan.hotel.bandung.extraBedTarif)} ={" "}
               {formatRupiah(sol.pilihan.hotel.bandung.biaya)}
               <br />
-              Zₕₒₜₑₗ = {formatRupiah(sol.pilihan.hotel.jakarta.biaya)} +{" "}
+              Z₂ = {formatRupiah(sol.pilihan.hotel.jakarta.biaya)} +{" "}
               {formatRupiah(sol.pilihan.hotel.bandung.biaya)} ={" "}
               {formatRupiah(sol.rincian.hotelJakarta + sol.rincian.hotelBandung)}
             </Formula>
@@ -720,20 +773,27 @@ export function CaseLpMath({ lead }: CaseLpMathProps) {
             </div>
           </StepCard>
 
-          {/* 3. MAKAN */}
+          {/* LANGKAH 3 — MAKAN, WISATA, KRU */}
           <StepCard
             step="3"
-            title="Langkah 3 — Makan (6 Kali: Per Zona, Kapasitas ≥ P)"
+            title="Langkah 3: Makan, Wisata, dan Kru"
+            subtitle="Saring vendor per komponen → pilih yang termurah yang lolos kendala → jumlahkan Z₃."
             icon={Utensils}
-            totalLabel="C_makan"
-            totalValue={formatRupiah(sol.rincian.makan)}
+            totalLabel="Z₃ = C_makan + C_wisata + C_oleh + C_kru"
+            totalValue={formatRupiah(
+              sol.rincian.makan +
+                sol.rincian.wisata +
+                sol.rincian.olehOleh +
+                sol.rincian.kru
+            )}
           >
+            {/* 3A. Makan */}
+            <SubHeading label="A" title="Makan 6 kali (per zona, kapasitas ≥ P)" icon={Utensils} />
             <Formula>
               C_makan = Σ_zona (tarif termurah × P × frekuensi)
               <br />
-              = ({sol.pilihan.resto
-                .map((r) => `${formatNum(r.tarif)}×${r.frekuensi}`)
-                .join(" + ")}) × {formatNum(sol.pax)}
+              = ({sol.pilihan.resto.map((r) => `${formatNum(r.tarif)}×${r.frekuensi}`).join(" + ")}) ×{" "}
+              {formatNum(sol.pax)}
               <br />
               = {formatRupiah(sol.pilihan.resto.reduce((a, r) => a + r.tarif * r.frekuensi, 0))} ×{" "}
               {formatNum(sol.pax)} = {formatRupiah(sol.rincian.makan)}
@@ -815,16 +875,9 @@ export function CaseLpMath({ lead }: CaseLpMathProps) {
                 </table>
               </div>
             </details>
-          </StepCard>
 
-          {/* 4. WISATA */}
-          <StepCard
-            step="4"
-            title="Langkah 4 — Wisata (Tiap Kota: 1 Wajib + 2 Tambahan Termurah)"
-            icon={Compass}
-            totalLabel="C_wisata"
-            totalValue={formatRupiah(sol.rincian.wisata)}
-          >
+            {/* 3B. Wisata */}
+            <SubHeading label="B" title="Wisata 6 objek (tiap kota: 1 wajib + 2 tambahan termurah)" icon={Compass} />
             <Formula>
               C_wisata = Σ_kota (Σ_wajib tarif + 2 tambahan termurah) × P
               <br />
@@ -866,7 +919,7 @@ export function CaseLpMath({ lead }: CaseLpMathProps) {
                               : "text-emerald-700 bg-emerald-50 border-emerald-200"
                           }`}
                         >
-                          {w.wajib ? "Wajib" : "Tambahan termurah"}
+                          {w.wajib ? "Wajib *" : "Tambahan termurah"}
                         </span>
                       </td>
                       <td className="px-3 py-2 text-right font-mono">{w.km.toFixed(1).replace(".", ",")}</td>
@@ -925,19 +978,12 @@ export function CaseLpMath({ lead }: CaseLpMathProps) {
               </div>
             </details>
             <p className="text-[10px] text-[var(--text-muted)] leading-relaxed">
-              * [ASUMSI] Belum ada batas radius wisata tambahan; objek tambahan dipilih murni
-              berdasarkan tarif termurah (termasuk Monas 7,8 km).
+              * Wisata wajib. Objek lainnya dipilih yang termurah. [ASUMSI] Belum ada batas radius
+              wisata tambahan (termasuk Monas 7,8 km).
             </p>
-          </StepCard>
 
-          {/* 5. OLEH-OLEH & KRU */}
-          <StepCard
-            step="5"
-            title="Langkah 5 — Oleh-oleh dan Kru"
-            icon={UserCheck}
-            totalLabel="C_oleh + C_kru"
-            totalValue={formatRupiah(sol.rincian.olehOleh + sol.rincian.kru)}
-          >
+            {/* 3C. Oleh-oleh & 3D. Kru */}
+            <SubHeading label="C" title="Oleh-oleh & Kru" icon={Gift} />
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
               <Formula>
                 Oleh-oleh: pilih tarif termurah; jika sama, urutan kode pertama
@@ -948,7 +994,7 @@ export function CaseLpMath({ lead }: CaseLpMathProps) {
               </Formula>
               <Formula>
                 TL = jumlah bus = {sol.pilihan.kru.tourLeader} → {sol.pilihan.kru.tourLeader} ×{" "}
-                {formatRupiah(sol.pilihan.kru.tourLeader > 0 ? NUSATRIP_CASE_DATA.kru.tour_leader : 0)} ={" "}
+                {formatRupiah(NUSATRIP_CASE_DATA.kru.tour_leader)} ={" "}
                 {formatRupiah(sol.pilihan.kru.biayaTourLeader)}
                 <br />
                 Kesehatan: P = {formatNum(sol.pax)} &gt; 150 → {sol.pilihan.kru.kesehatan} tim ={" "}
@@ -1002,6 +1048,19 @@ export function CaseLpMath({ lead }: CaseLpMathProps) {
                 </tbody>
               </table>
             </div>
+
+            <Formula className="font-bold">
+              Z₃ = (C_makan + C_wisata) + C_oleh + C_kru
+              <br />
+              = ({formatRupiah(sol.rincian.makan)} + {formatRupiah(sol.rincian.wisata)}) +{" "}
+              {formatRupiah(sol.rincian.olehOleh)} + {formatRupiah(sol.rincian.kru)} ={" "}
+              {formatRupiah(
+                sol.rincian.makan +
+                  sol.rincian.wisata +
+                  sol.rincian.olehOleh +
+                  sol.rincian.kru
+              )}
+            </Formula>
             <p className="text-[10px] text-[var(--text-muted)] leading-relaxed">
               Catatan presentasi: kamar kru belum dihitung; kru diasumsikan tanpa kursi tambahan.
               Jika P ≤ 150, jumlah tim kesehatan belum ditentukan (solver mengembalikan TIDAK_LAYAK
@@ -1009,45 +1068,45 @@ export function CaseLpMath({ lead }: CaseLpMathProps) {
             </p>
           </StepCard>
 
-          {/* 6. REKAP Z & HARGA */}
-          <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5 shadow-xs space-y-4">
-            <SectionTitle
-              icon={Calculator}
-              title="Langkah 6 — Rekap Total Biaya Z, Harga Jual, dan Cek Anggaran"
-            />
+          {/* LANGKAH 4 — HASIL AKHIR & KEUNTUNGAN */}
+          <StepCard
+            step="4"
+            title="Langkah 4: Hasil Akhir dan Keuntungan"
+            subtitle="Total biaya modal Z = Z₁ + Z₂ + Z₃ → cek Z ≤ A → harga penawaran (Z × 1,25) dan batas terendah nego (Z × 1,15)."
+            icon={Calculator}
+            totalLabel="Total Modal (Z)"
+            totalValue={formatRupiah(sol.total_modal)}
+          >
             <div className="overflow-x-auto rounded-xl border border-[var(--border-subtle)]">
               <table className="w-full text-[11px]">
                 <thead className="bg-[var(--surface-page)] text-[var(--text-muted)]">
                   <tr>
-                    <th className="text-left font-semibold px-3 py-2">Komponen</th>
-                    <th className="text-left font-semibold px-3 py-2">Rumus / Pilihan</th>
-                    <th className="text-right font-semibold px-3 py-2">Biaya (Rp)</th>
+                    <th className="text-left font-semibold px-3 py-2">Biaya Modal</th>
+                    <th className="text-left font-semibold px-3 py-2">Rincian Pilihan</th>
+                    <th className="text-right font-semibold px-3 py-2">Jumlah (Rp)</th>
                   </tr>
                 </thead>
                 <tbody>
                   {[
                     {
-                      label: "Bus",
+                      label: "Bus (Z₁)",
                       detail: `${sol.pilihan.bus.nBus} × ${sol.pilihan.bus.kode.toUpperCase()} (${sol.pilihan.bus.nama})`,
                       value: sol.rincian.bus,
                     },
                     {
-                      label: "Hotel Jakarta",
-                      detail: `${sol.pilihan.hotel.jakarta.kode.toUpperCase()} — ${sol.pilihan.hotel.jakarta.kamar} kamar + ${sol.pilihan.hotel.jakarta.extraBed} extra bed`,
-                      value: sol.rincian.hotelJakarta,
+                      label: "Hotel (Z₂)",
+                      detail: `JKT ${sol.pilihan.hotel.jakarta.kode.toUpperCase()} ${sol.pilihan.hotel.jakarta.kamar} kamar + ${sol.pilihan.hotel.jakarta.extraBed} EB · BDG ${sol.pilihan.hotel.bandung.kode.toUpperCase()} ${sol.pilihan.hotel.bandung.kamar} kamar + ${sol.pilihan.hotel.bandung.extraBed} EB`,
+                      value: sol.rincian.hotelJakarta + sol.rincian.hotelBandung,
                     },
                     {
-                      label: "Hotel Bandung",
-                      detail: `${sol.pilihan.hotel.bandung.kode.toUpperCase()} — ${sol.pilihan.hotel.bandung.kamar} kamar + ${sol.pilihan.hotel.bandung.extraBed} extra bed`,
-                      value: sol.rincian.hotelBandung,
-                    },
-                    {
-                      label: "Makan (6×)",
-                      detail: sol.pilihan.resto.map((r) => r.kode.toUpperCase()).join(", "),
+                      label: "Makan",
+                      detail: sol.pilihan.resto
+                        .map((r) => `${CASE_LABELS.zona[r.zona] ?? r.zona}: ${r.kode.toUpperCase()} ${r.frekuensi}×`)
+                        .join(" · "),
                       value: sol.rincian.makan,
                     },
                     {
-                      label: "Wisata (6 objek)",
+                      label: "Wisata",
                       detail: sol.pilihan.wisata
                         .map((w) => `${w.kode.toUpperCase()}${w.wajib ? "*" : ""}`)
                         .join(", "),
@@ -1060,19 +1119,27 @@ export function CaseLpMath({ lead }: CaseLpMathProps) {
                     },
                     {
                       label: "Kru",
-                      detail: `${sol.pilihan.kru.tourLeader} TL + ${sol.pilihan.kru.kesehatan} kesehatan + ${sol.pilihan.kru.dokumentasi} dokumentasi`,
+                      detail: `${sol.pilihan.kru.tourLeader} Tour Leader, ${sol.pilihan.kru.kesehatan} tim kesehatan, ${sol.pilihan.kru.dokumentasi} dokumentasi`,
                       value: sol.rincian.kru,
                     },
                   ].map((row) => (
                     <tr key={row.label} className="border-t border-[var(--border-subtle)]">
                       <td className="px-3 py-2 font-semibold text-[var(--text-primary)]">{row.label}</td>
-                      <td className="px-3 py-2 font-mono text-[var(--text-secondary)]">{row.detail}</td>
+                      <td className="px-3 py-2 text-[var(--text-secondary)]">{row.detail}</td>
                       <td className="px-3 py-2 text-right font-mono">{formatRupiah(row.value)}</td>
                     </tr>
                   ))}
                   <tr className="border-t-2 border-indigo-200 bg-indigo-50/50">
-                    <td className="px-3 py-2.5 font-black text-indigo-900" colSpan={2}>
-                      Z = Σ komponen (total_modal)
+                    <td className="px-3 py-2.5 font-black text-indigo-900">Total (Z)</td>
+                    <td className="px-3 py-2.5 font-mono text-indigo-800">
+                      Z₁ {formatRupiah(sol.rincian.bus)} + Z₂{" "}
+                      {formatRupiah(sol.rincian.hotelJakarta + sol.rincian.hotelBandung)} + Z₃{" "}
+                      {formatRupiah(
+                        sol.rincian.makan +
+                          sol.rincian.wisata +
+                          sol.rincian.olehOleh +
+                          sol.rincian.kru
+                      )}
                     </td>
                     <td className="px-3 py-2.5 text-right font-mono font-black text-indigo-700">
                       {formatRupiah(sol.total_modal)}
@@ -1082,21 +1149,38 @@ export function CaseLpMath({ lead }: CaseLpMathProps) {
               </table>
             </div>
 
+            <Formula className="text-xs sm:text-sm font-bold">
+              Z = Z₁ + Z₂ + Z₃ = {formatRupiah(sol.rincian.bus)} +{" "}
+              {formatRupiah(sol.rincian.hotelJakarta + sol.rincian.hotelBandung)} +{" "}
+              {formatRupiah(
+                sol.rincian.makan +
+                  sol.rincian.wisata +
+                  sol.rincian.olehOleh +
+                  sol.rincian.kru
+              )}{" "}
+              = {formatRupiah(sol.total_modal)}{" "}
+              {sol.total_modal <= sol.anggaran ? "≤" : ">"} {formatRupiah(sol.anggaran)}{" "}
+              {sol.total_modal <= sol.anggaran ? "✓" : "✗"}
+            </Formula>
+
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
               <div className="p-3.5 rounded-xl border border-indigo-200 bg-indigo-50/40 space-y-2">
                 <span className="text-[11px] font-bold text-indigo-900 block flex items-center gap-1.5">
                   <TrendingUp className="w-3.5 h-3.5" />
-                  Penetapan Harga (Markup dari Modal)
+                  Harga Jual &amp; Keuntungan
                 </span>
                 <Formula>
-                  harga_penawaran = Z × 125/100 = {formatRupiah(sol.total_modal)} × 1,25 ={" "}
-                  {formatRupiah(sol.harga_penawaran)}
+                  Harga penawaran (modal + 25%) = Z × 1,25
+                  <br />= {formatRupiah(sol.total_modal)} × 1,25 ={" "}
+                  <strong>{formatRupiah(sol.harga_penawaran)}</strong>
                   <br />
                   untung kotor = {formatRupiah(sol.harga_penawaran - sol.total_modal)} · harga jual{" "}
                   {formatRupiah(Math.round(sol.harga_penawaran / Math.max(1, sol.pax)))} / orang
                   <br />
-                  harga_batas_bawah = Z × 115/100 = {formatRupiah(sol.total_modal)} × 1,15 ={" "}
-                  {formatRupiah(sol.harga_batas_bawah)}
+                  <br />
+                  Batas terendah nego (modal + 15%) = Z × 1,15
+                  <br />= {formatRupiah(sol.total_modal)} × 1,15 ={" "}
+                  <strong>{formatRupiah(sol.harga_batas_bawah)}</strong>
                   <br />
                   untung kotor = {formatRupiah(sol.harga_batas_bawah - sol.total_modal)} · harga jual{" "}
                   {formatRupiah(Math.round(sol.harga_batas_bawah / Math.max(1, sol.pax)))} / orang
@@ -1117,7 +1201,8 @@ export function CaseLpMath({ lead }: CaseLpMathProps) {
                   <br />
                   A = {formatRupiah(sol.anggaran)}
                   <br />
-                  Z ≤ A → {formatRupiah(sol.total_modal)} ≤ {formatRupiah(sol.anggaran)} ✓
+                  Z ≤ A → {formatRupiah(sol.total_modal)} ≤ {formatRupiah(sol.anggaran)}{" "}
+                  {sol.total_modal <= sol.anggaran ? "✓" : "✗"}
                   <br />
                   sisa plafon = {formatRupiah(sol.anggaran - sol.total_modal)}
                   <br />
@@ -1141,6 +1226,25 @@ export function CaseLpMath({ lead }: CaseLpMathProps) {
                 )}
               </div>
             </div>
+
+            <div className="p-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-page)] text-[11px] text-[var(--text-secondary)] leading-relaxed">
+              <strong className="text-[var(--text-primary)]">Tambahan peserta (biaya marjinal):</strong>{" "}
+              P+1 ={" "}
+              {ctx.marginal[0]?.tambahan !== null && ctx.marginal[0]?.tambahan !== undefined
+                ? formatRupiah(ctx.marginal[0].tambahan)
+                : "—"}
+              , P+2 ={" "}
+              {ctx.marginal[1]?.tambahan !== null && ctx.marginal[1]?.tambahan !== undefined
+                ? formatRupiah(ctx.marginal[1].tambahan)
+                : "—"}
+              , P+3 ={" "}
+              {ctx.marginal[2]?.tambahan !== null && ctx.marginal[2]?.tambahan !== undefined
+                ? formatRupiah(ctx.marginal[2].tambahan)
+                : "—"}
+              . [KOREKSI] Makalah menyebut Rp926.000 untuk peserta ke-176 dan ke-177; untuk
+              peserta ke-176, 44 kamar lebih murah daripada 43 kamar + 4 extra bed sehingga
+              tambahannya Rp716.000. Rincian lengkap ada di bagian Analisis Sensitivitas.
+            </div>
             {price && (
               <div className="text-[11px] text-[var(--text-muted)] font-mono">
                 Verifikasi: Z × 125% = {formatRupiah(price.penawaran)} (markup{" "}
@@ -1149,9 +1253,17 @@ export function CaseLpMath({ lead }: CaseLpMathProps) {
                 {price.marginPenawaranPct.toFixed(1).replace(".", ",")}%.
               </div>
             )}
-          </section>
+          </StepCard>
 
-          {/* 7. ANALISIS SENSITIVITAS */}
+          {/* ── BAGIAN PENDUKUNG ─────────────────────────────────────────── */}
+          <div className="flex items-center gap-2 pt-1">
+            <span className="text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">
+              Bagian Pendukung
+            </span>
+            <div className="flex-1 h-px bg-[var(--border-subtle)]" />
+          </div>
+
+          {/* Analisis Sensitivitas */}
           <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5 shadow-xs space-y-4">
             <SectionTitle
               icon={Sigma}
@@ -1235,7 +1347,7 @@ export function CaseLpMath({ lead }: CaseLpMathProps) {
             )}
           </section>
 
-          {/* 8. VERIFIKASI KENDALA */}
+          {/* Verifikasi Kendala */}
           <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5 shadow-xs space-y-3">
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
               <div className="flex items-center gap-2">
@@ -1276,7 +1388,7 @@ export function CaseLpMath({ lead }: CaseLpMathProps) {
             </div>
           </section>
 
-          {/* 9. SNAPSHOT LP TERKUNCI */}
+          {/* Snapshot LP Terkunci */}
           {isLockedCase && lead.allocatedVendors?.caseMode && (
             <section className="rounded-2xl border border-emerald-200 bg-emerald-50/30 p-5 shadow-xs space-y-3">
               <SectionTitle
