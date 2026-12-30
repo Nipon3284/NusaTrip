@@ -50,9 +50,16 @@ import {
   type LeadStatus,
 } from "@/lib/data/tour-store";
 import { openPrintableOfficialDocument } from "@/lib/documents/print-document";
+import {
+  NUSATRIP_CASE_PARAMS,
+  buildCasePriceSummary,
+  computeCaseLeadSolution,
+  CASE_ZONE,
+} from "@/lib/lp/nusatrip-case-bridge";
 import type { AdminTab } from "./admin-sidebar";
 
 const MANUAL_DEST_OPTIONS = [
+  { value: "Jakarta & Bandung", label: "Jakarta & Bandung (Study Tour — Studi Kasus LP)" },
   { value: "Yogyakarta", label: "Yogyakarta (Borobudur, Prambanan, Malioboro)" },
   { value: "Bali", label: "Bali (Kuta, Ubud, Pantai Melasti)" },
   { value: "Lombok", label: "Lombok (Mandalika, Gili Trawangan)" },
@@ -148,6 +155,25 @@ export function ModuleLeads({
     notes: "",
   };
   const [newLeadForm, setNewLeadForm] = useState(initialNewLeadForm);
+  const isCaseDestinationForm = newLeadForm.destination === "Jakarta & Bandung";
+  const casePreview = isCaseDestinationForm
+    ? computeCaseLeadSolution(
+        {
+          id: "preview",
+          name: newLeadForm.name,
+          phone: newLeadForm.phone,
+          destination: "Jakarta & Bandung",
+          category: newLeadForm.category,
+          pax: Number(newLeadForm.pax) || 0,
+          days: Number(newLeadForm.days) || 3,
+          hotel: newLeadForm.hotel,
+          budget: Number(newLeadForm.budget) || 0,
+          createdAt: "",
+          status: "baru",
+        },
+        []
+      )
+    : null;
 
   const handlePurgeSimulated = () => {
     purgeSimulatedLeads();
@@ -164,6 +190,29 @@ export function ModuleLeads({
 
     setIsSubmittingNewLead(true);
     try {
+      const isCaseDest = newLeadForm.destination === "Jakarta & Bandung";
+      const paxInput = Number(newLeadForm.pax) || 20;
+      const budgetInput = Number(newLeadForm.budget) || 20000000;
+      const caseSol = isCaseDest
+        ? computeCaseLeadSolution(
+            {
+              id: "preview",
+              name: newLeadForm.name,
+              phone: newLeadForm.phone,
+              destination: newLeadForm.destination,
+              category: newLeadForm.category,
+              pax: paxInput,
+              days: Number(newLeadForm.days) || 3,
+              hotel: newLeadForm.hotel,
+              budget: budgetInput,
+              createdAt: "",
+              status: "baru",
+            },
+            []
+          )
+        : null;
+      const caseFeasible = caseSol?.result.status === "LAYAK" ? caseSol.result : null;
+
       await addCustomerLead({
         name: newLeadForm.name.trim(),
         institution: newLeadForm.institution.trim() || undefined,
@@ -171,13 +220,25 @@ export function ModuleLeads({
         userEmail: newLeadForm.userEmail.trim() || undefined,
         destination: newLeadForm.destination,
         category: newLeadForm.category,
-        pax: Number(newLeadForm.pax) || 20,
+        pax: paxInput,
         days: Number(newLeadForm.days) || 2,
         hotel: newLeadForm.hotel,
-        budget: Number(newLeadForm.budget) || 20000000,
-        customerBid: Number(newLeadForm.budget) || 20000000,
+        budget: budgetInput,
+        customerBid: budgetInput,
+        ...(caseFeasible
+          ? {
+              bottomLineCost: caseFeasible.total_modal,
+              hargaPenawaran: caseFeasible.harga_penawaran,
+              hargaBatasBawah: caseFeasible.harga_batas_bawah,
+              targetMargin: caseFeasible.harga_penawaran - caseFeasible.total_modal,
+            }
+          : {}),
         departureDate: newLeadForm.departureDate || undefined,
-        notes: newLeadForm.notes.trim() || "Input manual order real oleh admin operasional.",
+        notes:
+          newLeadForm.notes.trim() ||
+          (isCaseDest
+            ? `Studi kasus LP NusaTrip: ${paxInput} peserta, ${CASE_ZONE}.`
+            : "Input manual order real oleh admin operasional."),
         orderTrack: "kustom_b2b",
         commandCenterPhase: "masa_tunggu",
         status: "baru",
@@ -228,15 +289,60 @@ export function ModuleLeads({
     return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`;
   };
 
+  // Penetapan harga studi kasus LP: batas bawah Z x 1,15 (tawaran di bawah ini ditolak).
+  const getCasePrice = (lead: CustomerLeadItem) => {
+    const z = lead.totalModalLP || lead.bottomLineCost || 0;
+    if (z <= 0) return null;
+    return {
+      z,
+      penawaran: lead.hargaPenawaran || buildCasePriceSummary(z).penawaran,
+      batasBawah: lead.hargaBatasBawah || buildCasePriceSummary(z).batasBawah,
+    };
+  };
+
   // Shadow Price Calculations
   const calcZMin = (lead: CustomerLeadItem) => {
+    if (lead.destination === "Jakarta & Bandung") {
+      const z = lead.totalModalLP || lead.bottomLineCost;
+      if (z && z > 0) return z;
+      const sol = computeCaseLeadSolution(lead, partners);
+      if (sol?.result.status === "LAYAK") return sol.result.total_modal;
+    }
     return lead.bottomLineCost || Math.round((lead.pax || 20) * (lead.days || 2) * 350000 + 11000000);
   };
 
   const calcMarginStatus = (lead: CustomerLeadItem, bid: number) => {
-    const zMin = calcZMin(lead);
+    const isCaseDest = lead.destination === "Jakarta & Bandung";
+    const caseSol =
+      isCaseDest && !lead.allocatedVendors?.caseMode
+        ? computeCaseLeadSolution(lead, partners)
+        : null;
+    const casePrice = getCasePrice(lead);
+    const zMin =
+      lead.totalModalLP ||
+      lead.bottomLineCost ||
+      (caseSol?.result.status === "LAYAK" ? caseSol.result.total_modal : 0) ||
+      Math.round((lead.pax || 20) * (lead.days || 2) * 350000 + 11000000);
+    const floor =
+      isCaseDest
+        ? casePrice?.batasBawah ??
+          (caseSol?.result.status === "LAYAK"
+            ? caseSol.result.harga_batas_bawah
+            : Math.round(zMin * 1.15))
+        : zMin;
     const targetMinMargin = lead.targetMargin || Math.round(zMin * 0.18);
     const profit = bid - zMin;
+
+    // Aturan bisnis Bagian 8: tawaran di bawah harga_batas_bawah tidak boleh disetujui.
+    if (isCaseDest && bid < floor) {
+      return {
+        level: "danger" as const,
+        label: `MERAH: Tawaran di bawah harga batas bawah (${formatRupiah(floor)}) — tidak boleh disetujui!`,
+        margin: profit,
+        percent: ((profit / (zMin || 1)) * 100).toFixed(1),
+        canApprove: false,
+      };
+    }
 
     if (bid <= zMin) {
       return {
@@ -268,10 +374,33 @@ export function ModuleLeads({
   const handleSendAutoCounter = async () => {
     if (!selectedLead) return;
     const zMin = calcZMin(selectedLead);
-    const suggestedPrice = Math.round(zMin * 1.2);
-    const offerMessage = `Rekomendasi Auto Counter DSS: Pagu tawar ${formatRupiah(
-      selectedLead.customerBid
-    )} disesuaikan menjadi ${formatRupiah(suggestedPrice)} (+18% margin bersih aman), atau alternatif downgrade ke Hotel Bintang 2 di zona sama.`;
+    const isCaseDest = selectedLead.destination === "Jakarta & Bandung";
+    const casePrice = getCasePrice(selectedLead);
+    const caseSol =
+      isCaseDest && !selectedLead.allocatedVendors?.caseMode
+        ? computeCaseLeadSolution(selectedLead, partners)
+        : null;
+    const suggestedPrice = isCaseDest
+      ? casePrice?.penawaran ??
+        (caseSol?.result.status === "LAYAK"
+          ? caseSol.result.harga_penawaran
+          : Math.round(zMin * 1.25))
+      : Math.round(zMin * 1.2);
+    const floorPrice = isCaseDest
+      ? casePrice?.batasBawah ??
+        (caseSol?.result.status === "LAYAK"
+          ? caseSol.result.harga_batas_bawah
+          : Math.round(zMin * 1.15))
+      : Math.round(zMin * 1.15);
+    const offerMessage = isCaseDest
+      ? `Rekomendasi Auto Counter DSS: Pagu tawar ${formatRupiah(
+          selectedLead.customerBid
+        )} di bawah batas bawah ${formatRupiah(floorPrice)}. Harga penawaran yang diajukan ${formatRupiah(
+          suggestedPrice
+        )} (Z × 1,25); batas bawah yang tidak boleh dilanggar ${formatRupiah(floorPrice)} (Z × 1,15).`
+      : `Rekomendasi Auto Counter DSS: Pagu tawar ${formatRupiah(
+          selectedLead.customerBid
+        )} disesuaikan menjadi ${formatRupiah(suggestedPrice)} (+18% margin bersih aman), atau alternatif downgrade ke Hotel Bintang 2 di zona sama.`;
 
     await updateLeadDetails(selectedLead.id, {
       status: "negosiasi",
@@ -289,6 +418,13 @@ export function ModuleLeads({
   const handleApproveDealAndIssueDP = async () => {
     if (!selectedLead) return;
     const bid = Number(customBidInput) || selectedLead.customerBid || 0;
+    const isCaseDest = selectedLead.destination === "Jakarta & Bandung";
+    if (isCaseDest && !calcMarginStatus(selectedLead, bid).canApprove) {
+      alert(
+        "Tawaran berada di bawah harga batas bawah (Z x 1,15). Tawaran ini tidak boleh disetujui; ajukan counter-offer terlebih dahulu."
+      );
+      return;
+    }
     const dp = Math.round(bid * 0.4); // 40% Down Payment
 
     await updateLeadDetails(selectedLead.id, {
@@ -806,12 +942,41 @@ export function ModuleLeads({
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-indigo-700 flex items-center gap-1.5">
                   <DollarSign className="w-4 h-4 text-indigo-600" />
-                  <span>Kalkulasi Rahasia Batas Modal DSS (Shadow Price)</span>
+                  <span>
+                    {selectedLead.destination === "Jakarta & Bandung"
+                      ? "Penetapan Harga LP Studi Kasus (Admin)"
+                      : "Kalkulasi Rahasia Batas Modal DSS (Shadow Price)"}
+                  </span>
                 </span>
                 <span className="text-[10px] font-mono bg-indigo-200/60 px-2 py-0.5 rounded text-indigo-800">
-                  Z-Min Floor Protection
+                  {selectedLead.destination === "Jakarta & Bandung"
+                    ? "Z + Penawaran + Batas Bawah"
+                    : "Z-Min Floor Protection"}
                 </span>
               </div>
+
+              {selectedLead.destination === "Jakarta & Bandung" && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[11px]">
+                  <div className="p-3 rounded-xl bg-[var(--surface-card)] border border-[var(--border-subtle)]">
+                    <span className="text-[10px] text-[var(--text-muted)] block">Harga Penawaran (Z × 1,25):</span>
+                    <span className="text-sm font-bold text-indigo-700 mt-0.5 block">
+                      {formatRupiah(buildCasePriceSummary(calcZMin(selectedLead)).penawaran)}
+                    </span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-[var(--surface-card)] border border-[var(--border-subtle)]">
+                    <span className="text-[10px] text-[var(--text-muted)] block">Harga Batas Bawah (Z × 1,15):</span>
+                    <span className="text-sm font-bold text-emerald-700 mt-0.5 block">
+                      {formatRupiah(buildCasePriceSummary(calcZMin(selectedLead)).batasBawah)}
+                    </span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-[var(--surface-card)] border border-[var(--border-subtle)]">
+                    <span className="text-[10px] text-[var(--text-muted)] block">Tawaran di bawah batas bawah:</span>
+                    <span className="text-[11px] font-bold text-rose-700 mt-0.5 block">
+                      Tidak boleh disetujui
+                    </span>
+                  </div>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="p-3 rounded-xl bg-[var(--surface-card)] border border-[var(--border-subtle)]">
@@ -1140,10 +1305,54 @@ export function ModuleLeads({
                 </label>
                 <CustomSelect
                   value={newLeadForm.destination}
-                  onChange={(val) => setNewLeadForm({ ...newLeadForm, destination: val })}
+                  onChange={(val) =>
+                    setNewLeadForm({
+                      ...newLeadForm,
+                      destination: val,
+                      ...(val === "Jakarta & Bandung"
+                        ? {
+                            category: NUSATRIP_CASE_PARAMS.category,
+                            pax: NUSATRIP_CASE_PARAMS.pax,
+                            days: NUSATRIP_CASE_PARAMS.days,
+                            hotel: NUSATRIP_CASE_PARAMS.hotel,
+                            budget: NUSATRIP_CASE_PARAMS.budget,
+                          }
+                        : {}),
+                    })
+                  }
                   options={MANUAL_DEST_OPTIONS}
                   buttonClassName="w-full h-9 text-xs"
                 />
+                {isCaseDestinationForm && (
+                  <div className="mt-2 p-2.5 rounded-xl border border-indigo-200 bg-indigo-50/60 text-[10px] text-indigo-900 space-y-1">
+                    <p className="font-bold">
+                      Mode Studi Kasus LP Jakarta &amp; Bandung aktif — parameter terisi otomatis
+                      (bisa diubah).
+                    </p>
+                    {casePreview?.result.status === "LAYAK" ? (
+                      <>
+                        <p className="font-mono">
+                          Z = {formatRupiah(casePreview.result.total_modal)} · penawaran{" "}
+                          {formatRupiah(casePreview.result.harga_penawaran)} · batas bawah{" "}
+                          {formatRupiah(casePreview.result.harga_batas_bawah)}
+                        </p>
+                        <p>
+                          {casePreview.result.pilihan.bus.nBus} x{" "}
+                          {casePreview.result.pilihan.bus.kode.toUpperCase()} · H-JKT{" "}
+                          {casePreview.result.pilihan.hotel.jakarta.kamar} kamar +{" "}
+                          {casePreview.result.pilihan.hotel.jakarta.extraBed} EB · H-BDG{" "}
+                          {casePreview.result.pilihan.hotel.bandung.kamar} kamar +{" "}
+                          {casePreview.result.pilihan.hotel.bandung.extraBed} EB
+                        </p>
+                      </>
+                    ) : casePreview ? (
+                      <p className="text-rose-700 font-semibold">
+                        TIDAK_LAYAK — {casePreview.result.alasan}. Pesanan tetap bisa disimpan, tetapi
+                        LP tidak dapat menerapkan hasil sampai parameter diperbaiki.
+                      </p>
+                    ) : null}
+                  </div>
+                )}
               </div>
 
               <div>

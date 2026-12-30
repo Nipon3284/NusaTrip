@@ -23,6 +23,8 @@ import {
   buildLockedSnapshot,
   computeLpRecommendationForLead,
 } from "@/lib/lp/recommendation";
+import { isNusatripCaseLead } from "@/lib/lp/nusatrip-case-bridge";
+import { CaseLpMath } from "./case-lp-math";
 
 export interface ModuleLpMathProps {
   initialLeadId?: string;
@@ -180,6 +182,35 @@ export function ModuleLpMath({ initialLeadId, onBack }: ModuleLpMathProps) {
     (displayNetProfit / ((rec?.targetRevenue ?? 0) || 1)) *
     100
   ).toFixed(1);
+
+  // Pesanan studi kasus Jakarta & Bandung memakai penjelasan matematis khusus
+  // (LP relaxation + smart rounding per kategori, harga penawaran & batas bawah).
+  if (activeLead && isNusatripCaseLead(activeLead)) {
+    return (
+      <div className="space-y-4">
+        {onBack && (
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] text-[var(--text-muted)] inline-flex items-center gap-1.5">
+              <UserCheck className="w-3.5 h-3.5" />
+              Pesanan terpilih:{" "}
+              <strong className="text-[var(--text-primary)]">{activeLead.id}</strong> —{" "}
+              {activeLead.name}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onBack}
+              className="gap-1.5 text-xs font-semibold"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Kembali ke Rekomendasi LP</span>
+            </Button>
+          </div>
+        )}
+        <CaseLpMath lead={activeLead} />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">

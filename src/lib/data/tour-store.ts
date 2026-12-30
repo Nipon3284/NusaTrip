@@ -14,6 +14,10 @@ import {
   type LeadStatus,
   type FieldExpenseItem,
 } from "./tour-data";
+import {
+  buildCasePriceSummary,
+  computeCaseLeadSolution,
+} from "@/lib/lp/nusatrip-case-bridge";
 
 const emitChange = () => {
   if (typeof window !== "undefined") {
@@ -350,7 +354,28 @@ export const addCustomerLead = async (
   // Hitung modal Z-Minimum estimasi (Per pax Rp 350.000/hari + Transport Rp 4.5jt/hari / pax)
   const estCostPerPax = (lead.days || 2) * 380000;
   const estTransport = (lead.days || 2) * 5500000;
-  const bottomLineCost = Math.round(estCostPerPax * (lead.pax || 20) + estTransport);
+  const fallbackBottomLine = Math.round(estCostPerPax * (lead.pax || 20) + estTransport);
+  // Pesanan Jakarta & Bandung memakai Z dari solver studi kasus bila tersedia.
+  const isCaseDest =
+    (lead.destination || "").toLowerCase().includes("jakarta") &&
+    (lead.destination || "").toLowerCase().includes("bandung");
+  const caseSol = isCaseDest
+    ? computeCaseLeadSolution(
+        {
+          ...lead,
+          id: "preview",
+          createdAt: "",
+          status: "baru",
+          phone: lead.phone || "00000000",
+          name: lead.name || "Pesanan",
+        } as CustomerLeadItem,
+        []
+      )
+    : null;
+  const bottomLineCost =
+    caseSol?.result.status === "LAYAK" ? caseSol.result.total_modal : fallbackBottomLine;
+  const casePrice =
+    caseSol?.result.status === "LAYAK" ? buildCasePriceSummary(caseSol.result.total_modal) : null;
 
   const newId = lead.id || `LEAD-${Math.floor(1000 + Math.random() * 9000)}`;
   const auth = getCustomerAuthSnapshot();
@@ -363,7 +388,16 @@ export const addCustomerLead = async (
     status: lead.status || "baru",
     customerBid: lead.customerBid || lead.budget || Math.round(bottomLineCost * 1.2),
     bottomLineCost: lead.bottomLineCost || bottomLineCost,
-    targetMargin: lead.targetMargin ?? Math.round(bottomLineCost * 0.22),
+    targetMargin:
+      lead.targetMargin ??
+      (casePrice ? casePrice.penawaran - casePrice.z : Math.round(bottomLineCost * 0.22)),
+    ...(casePrice
+      ? {
+          hargaPenawaran: lead.hargaPenawaran || casePrice.penawaran,
+          hargaBatasBawah: lead.hargaBatasBawah || casePrice.batasBawah,
+          totalModalLP: lead.totalModalLP || casePrice.z,
+        }
+      : {}),
     pettyCashInitial: 1500000,
     fieldExpenses: [],
   };

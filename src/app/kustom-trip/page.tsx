@@ -32,8 +32,14 @@ import {
   type NegotiationMessageItem,
 } from "@/lib/data/tour-store";
 import { GoogleSSOModal } from "@/components/auth/google-sso-modal";
+import {
+  NUSATRIP_CASE_DATA,
+  solveNusatripCase,
+} from "@/lib/lp/nusatrip-case";
+import { getCaseUnavailableVendors } from "@/lib/lp/nusatrip-case-bridge";
 
 const DEST_OPTIONS = [
+  { value: "Jakarta & Bandung", label: "Jakarta & Bandung (Study Tour 3D2N)" },
   { value: "Yogyakarta", label: "Yogyakarta" },
   { value: "Bali", label: "Bali" },
   { value: "Bromo - Malang", label: "Bromo - Malang" },
@@ -51,6 +57,16 @@ const CATEGORY_OPTIONS = [
 ];
 
 const CITY_SPOTS: Record<string, string[]> = {
+  "Jakarta & Bandung": [
+    "Dunia Fantasi Ancol (wajib)",
+    "Museum Fatahillah (Kota Tua)",
+    "Monas",
+    "Floating Market Lembang (wajib)",
+    "Farmhouse Susu Lembang",
+    "Orchid Forest Cikole",
+    "Sea World Ancol",
+    "Lembang Park & Zoo",
+  ],
   Yogyakarta: [
     "Candi Borobudur & Dagi",
     "Candi Prambanan & Ratu Boko",
@@ -189,15 +205,51 @@ export default function KustomTripPage() {
   };
 
   // Dynamic DSS Bottom Line calculation
-  const calculatedBottomLineCost = Math.round(
+  const isCaseDestination = wizardDestination === "Jakarta & Bandung";
+  // Evaluasi Z dulu tanpa batas anggaran; cek A dilakukan manual agar
+  // harga penawaran & batas bawah tetap bisa ditampilkan saat anggaran kecil.
+  const caseResult = isCaseDestination
+    ? solveNusatripCase(
+        NUSATRIP_CASE_DATA,
+        wizardPax,
+        Number.MAX_SAFE_INTEGER,
+        getCaseUnavailableVendors(null, [])
+      )
+    : null;
+  const caseFeasibleBudget =
+    isCaseDestination &&
+    caseResult?.status === "LAYAK" &&
+    caseResult.total_modal <= Math.max(wizardBudget, 0);
+  const fallbackBottomLine = Math.round(
     wizardPax * wizardDays * (wizardHotelStar === "Bintang 4" ? 520000 : wizardHotelStar === "Bintang 3" ? 280000 : 160000) +
       Math.ceil(wizardPax / 50) * 4500000 * wizardDays +
       wizardPax * wizardDays * 75000 +
       wizardPax * 50000
   );
-
-  const isBudgetFeasible = (negoInputBid || wizardBudget) >= calculatedBottomLineCost;
-  const recommendedBid = Math.round(calculatedBottomLineCost * 1.18);
+  const calculatedBottomLineCost = isCaseDestination
+    ? caseResult?.status === "LAYAK"
+      ? caseResult.total_modal
+      : Math.round(
+          wizardPax * wizardDays * 420000 +
+            Math.ceil(wizardPax / 45) * 10500000 +
+            wizardPax * wizardDays * 90000 +
+            wizardPax * 150000
+        )
+    : fallbackBottomLine;
+  const recommendedBid = isCaseDestination
+    ? caseResult?.status === "LAYAK"
+      ? caseResult.harga_penawaran
+      : Math.round(calculatedBottomLineCost * 1.25)
+    : Math.round(calculatedBottomLineCost * 1.18);
+  // Batas bawah harga (Z x 1,15) untuk studi kasus; tawaran di bawah ini ditolak.
+  const floorBid =
+    isCaseDestination && caseResult?.status === "LAYAK"
+      ? caseResult.harga_batas_bawah
+      : calculatedBottomLineCost;
+  const isBudgetFeasible = isCaseDestination
+    ? caseFeasibleBudget &&
+      (negoInputBid || wizardBudget) >= floorBid
+    : (negoInputBid || wizardBudget) >= calculatedBottomLineCost;
 
   const handleStep3Next = () => {
     if (wizardSelectedSpots.length === 0) {
@@ -223,7 +275,21 @@ export default function KustomTripPage() {
         {
           id: `msg-${Date.now()}-2`,
           sender: "sistem_dss",
-          message: isBudgetFeasible
+          message: isCaseDestination
+            ? isBudgetFeasible
+              ? `Kalkulasi Evaluasi DSS: Anggaran Anda Rp ${wizardBudget.toLocaleString(
+                  "id-ID"
+                )} memenuhi harga batas bawah Rp ${floorBid.toLocaleString(
+                  "id-ID"
+                )}. Harga penawaran untuk program studi tour ini adalah Rp ${recommendedBid.toLocaleString(
+                  "id-ID"
+                )}. Tim Admin siap mengunci harga deal.`
+              : `Peringatan Evaluasi DSS: Anggaran pengajuan Anda (Rp ${wizardBudget.toLocaleString(
+                  "id-ID"
+                )}) berada di bawah harga batas bawah Rp ${floorBid.toLocaleString(
+                  "id-ID"
+                )}. Rekomendasi harga penawaran adalah Rp ${recommendedBid.toLocaleString("id-ID")}.`
+            : isBudgetFeasible
             ? `Kalkulasi Evaluasi DSS: Anggaran Anda Rp ${wizardBudget.toLocaleString(
                 "id-ID"
               )} memenuhi pagu kelayakan modal dasar (Z-Min: Rp ${calculatedBottomLineCost.toLocaleString(
@@ -256,16 +322,18 @@ export default function KustomTripPage() {
     setNegoInputMessage("");
 
     setTimeout(() => {
-      const isAboveFloor = negoInputBid >= calculatedBottomLineCost;
+      const isAboveFloor = negoInputBid >= (isCaseDestination ? floorBid : calculatedBottomLineCost);
       const adminReply = isAboveFloor
         ? `Admin NusaTrip: Tawaran Rp ${negoInputBid.toLocaleString(
             "id-ID"
           )} disetujui! Kami kunci fasilitas ${wizardHotelStar}, bus eksekutif, dan seluruh titik kunjungan. Silakan klik tombol 'Setujui Harga Deal & Kunci Tagihan DP 40%' untuk menerbitkan tagihan resmi.`
         : `Admin NusaTrip: Tawaran Rp ${negoInputBid.toLocaleString(
             "id-ID"
-          )} belum dapat kami setujui karena berada di bawah batas modal dasar vendor DSS (Rp ${calculatedBottomLineCost.toLocaleString(
-            "id-ID"
-          )}). Kami tawarkan deal kompromi di Rp ${recommendedBid.toLocaleString("id-ID")}.`;
+          )} belum dapat kami setujui karena berada di bawah ${
+            isCaseDestination
+              ? `harga batas bawah (Z × 1,15) Rp ${floorBid.toLocaleString("id-ID")}`
+              : `batas modal dasar vendor DSS (Rp ${calculatedBottomLineCost.toLocaleString("id-ID")})`
+          }. Kami tawarkan deal kompromi di Rp ${recommendedBid.toLocaleString("id-ID")}.`;
       setNegoMessages((prev) => [
         ...prev,
         {
@@ -335,6 +403,13 @@ export default function KustomTripPage() {
         customerBid: finalDeal,
         bottomLineCost: calculatedBottomLineCost,
         targetMargin: Math.round(finalDeal - calculatedBottomLineCost),
+        ...(isCaseDestination && caseResult?.status === "LAYAK"
+          ? {
+              totalModalLP: caseResult.total_modal,
+              hargaPenawaran: caseResult.harga_penawaran,
+              hargaBatasBawah: caseResult.harga_batas_bawah,
+            }
+          : {}),
         dpAmount: dp40,
         repaymentAmount: finalDeal - dp40,
         isDealApproved: false,
@@ -505,11 +580,30 @@ export default function KustomTripPage() {
                         value={wizardDestination}
                         onChange={(val) => {
                           setWizardDestination(val);
-                          setWizardSelectedSpots((CITY_SPOTS[val] || []).slice(0, 3));
+                          if (val === "Jakarta & Bandung") {
+                            // Preset studi kasus LP NusaTrip
+                            setWizardCategory("Study Tour & Kunjungan Edukasi");
+                            setWizardDays(3);
+                            setWizardPax(175);
+                            setWizardBudget(280_000_000);
+                            setNegoInputBid(280_000_000);
+                            setWizardHotelStar("Bintang 3");
+                            setWizardSelectedSpots(
+                              (CITY_SPOTS[val] || []).slice(0, 6)
+                            );
+                          } else {
+                            setWizardSelectedSpots((CITY_SPOTS[val] || []).slice(0, 3));
+                          }
                         }}
                         options={DEST_OPTIONS}
                         buttonClassName="w-full h-10"
                       />
+                      {isCaseDestination && (
+                        <p className="text-[10px] text-indigo-700 mt-1">
+                          Mode studi kasus LP aktif: 175 peserta, 3 hari 2 malam, anggaran Rp280
+                          juta (dapat diubah).
+                        </p>
+                      )}
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
@@ -739,7 +833,11 @@ export default function KustomTripPage() {
                     </strong>
                     <p className="text-[11px] leading-relaxed">
                       Modal dasar estimasi (Z-Min): <strong>{formatRupiah(calculatedBottomLineCost)}</strong>.
-                      {isBudgetFeasible
+                      {isCaseDestination
+                        ? isBudgetFeasible
+                          ? ` Harga penawaran untuk program ini adalah ${formatRupiah(recommendedBid)}.`
+                          : ` Harga batas bawah (Z × 1,15) adalah ${formatRupiah(floorBid)}; harga penawaran ${formatRupiah(recommendedBid)}.`
+                        : isBudgetFeasible
                         ? " Seluruh armada bus eksekutif, katering, dan tiket digital dapat dipenuhi secara optimal."
                         : ` Rekomendasi deal aman adalah ${formatRupiah(recommendedBid)} atau beralih ke Hotel Bintang 2.`}
                     </p>

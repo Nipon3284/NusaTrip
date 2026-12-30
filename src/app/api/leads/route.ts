@@ -32,7 +32,16 @@ function isUnmaskedPhase(lead: CustomerLeadItem): boolean {
 }
 
 function sanitizePublicLead(lead: CustomerLeadItem): CustomerLeadItem {
-  const { bottomLineCost: _cost, targetMargin: _margin, ...safeLead } = lead;
+  const {
+    bottomLineCost: _cost,
+    targetMargin: _margin,
+    hargaPenawaran: _penawaran,
+    hargaBatasBawah: _batasBawah,
+    totalModalLP: _modal,
+    biayaMarjinal: _marginal,
+    vendorTidakTersedia: _unavailable,
+    ...safeLead
+  } = lead;
 
   // Proteksi Blind Vendor di sisi server: samarkan identitas vendor & kru sebelum H-7
   if (!isUnmaskedPhase(lead)) {
@@ -233,6 +242,17 @@ export async function POST(request: Request) {
       customerBid,
       bottomLineCost,
       targetMargin,
+      ...(isAdmin
+        ? {
+            ...(typeof data.hargaPenawaran === "number" ? { hargaPenawaran: data.hargaPenawaran } : {}),
+            ...(typeof data.hargaBatasBawah === "number" ? { hargaBatasBawah: data.hargaBatasBawah } : {}),
+            ...(typeof data.totalModalLP === "number" ? { totalModalLP: data.totalModalLP } : {}),
+            ...(typeof data.biayaMarjinal === "number" ? { biayaMarjinal: data.biayaMarjinal } : {}),
+            ...(Array.isArray(data.vendorTidakTersedia)
+              ? { vendorTidakTersedia: data.vendorTidakTersedia }
+              : {}),
+          }
+        : {}),
       dpAmount: Math.round(parsedBudget * 0.4),
       repaymentAmount: parsedBudget - Math.round(parsedBudget * 0.4),
       isDealApproved: isAdmin ? Boolean(data.isDealApproved) : data.orderTrack === "katalog_ritel",
@@ -315,6 +335,13 @@ export async function PATCH(request: Request) {
           ...(componentRatings !== undefined ? { componentRatings } : {}),
           ...(rawBody.bottomLineCost !== undefined ? { bottomLineCost: Number(rawBody.bottomLineCost) } : {}),
           ...(rawBody.targetMargin !== undefined ? { targetMargin: Number(rawBody.targetMargin) } : {}),
+          ...(rawBody.hargaPenawaran !== undefined ? { hargaPenawaran: Number(rawBody.hargaPenawaran) } : {}),
+          ...(rawBody.hargaBatasBawah !== undefined ? { hargaBatasBawah: Number(rawBody.hargaBatasBawah) } : {}),
+          ...(rawBody.totalModalLP !== undefined ? { totalModalLP: Number(rawBody.totalModalLP) } : {}),
+          ...(rawBody.biayaMarjinal !== undefined ? { biayaMarjinal: Number(rawBody.biayaMarjinal) } : {}),
+          ...(Array.isArray(rawBody.vendorTidakTersedia)
+            ? { vendorTidakTersedia: rawBody.vendorTidakTersedia.map((v: unknown) => String(v)) }
+            : {}),
           ...(rawBody.dpAmount !== undefined ? { dpAmount: Number(rawBody.dpAmount) } : {}),
           ...(rawBody.repaymentAmount !== undefined ? { repaymentAmount: Number(rawBody.repaymentAmount) } : {}),
           ...(rawBody.isDealApproved !== undefined ? { isDealApproved: Boolean(rawBody.isDealApproved) } : {}),

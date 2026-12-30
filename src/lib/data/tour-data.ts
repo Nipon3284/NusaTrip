@@ -97,6 +97,13 @@ export interface CustomerLeadItem {
   customerBid?: number;
   bottomLineCost?: number; // Z-Minimum rahasia modal DSS
   targetMargin?: number;
+  // Penetapan harga LP Studi Kasus (hanya Admin)
+  hargaPenawaran?: number; // Z x 1,25
+  hargaBatasBawah?: number; // Z x 1,15 — tawaran di bawah ini ditolak
+  totalModalLP?: number; // Z tersimpan saat LP terkunci
+  biayaMarjinal?: number; // Z(P+1) - Z(P)
+  // Aturan vendor batal (Bagian 8): jalankan ulang solver tanpa vendor ini
+  vendorTidakTersedia?: string[];
   counterOffer?: string;
   dpAmount?: number;
   isDealApproved?: boolean;
@@ -115,10 +122,29 @@ export interface CustomerLeadItem {
     supervisor: { name: string; phone: string; certified: boolean };
   };
   allocatedVendors?: {
+    // Mode LP Studi Kasus (Jakarta & Bandung): snapshot lengkap dari solver
+    caseMode?: "nusatrip-case";
+    // Mode LP Zona (per mitra): tetap kompatibel
     hotel: { name: string; zone: string; roomType: string; address: string };
     restaurant: { name: string; zone: string; menu: string; address: string };
     souvenir: { name: string; zone: string; specialty: string; address: string };
     transport: { name: string; fleet: string; capacity: number; platNo: string };
+    // Mode Studi Kasus: komponen per kategori (opsional)
+    caseHotels?: {
+      jakarta: { name: string; kode: string; rooms: number; extraBeds: number };
+      bandung: { name: string; kode: string; rooms: number; extraBeds: number };
+    };
+    caseResto?: { kode: string; name: string; zona: string; frekuensi: number }[];
+    caseWisata?: { kode: string; name: string; kota: string }[];
+    caseBus?: { kode: string; name: string; count: number; seatsPerBus: number };
+    caseCrew?: {
+      tourLeader: number;
+      kesehatan: number;
+      dokumentasi: number;
+      tourLeaderRate: number;
+      kesehatanRate: number;
+      dokumentasiRate: number;
+    };
   };
 
   // Fitur Hari-H: VIP Group Clearance & Web-Beacon GPS Live Tracking
@@ -242,6 +268,16 @@ export const INITIAL_ZONES: ZoneItem[] = [
     isActive: true,
   },
   {
+    id: "zn-jakarta-bandung",
+    name: "Zona Jakarta & Bandung (Studi Kasus LP)",
+    destinationCity: "Jakarta & Bandung",
+    anchorName: "Study Tour Jawa Tengah — Jakarta & Bandung",
+    anchorCoordinates: { lat: -6.2088, lng: 106.8456 },
+    maxTransitMinutes: 30,
+    description: "Studi kasus resmi LP NusaTrip: 175 peserta, 3 hari 2 malam, 6 kali makan (Cirebon, Jakarta Utara, Bandung Kota, Lembang), 6 objek wisata, dan anggaran Rp280 juta.",
+    isActive: true,
+  },
+  {
     id: "zn-bandung",
     name: "Zona Lembang & Ciwidey",
     destinationCity: "Bandung",
@@ -261,6 +297,51 @@ export const INITIAL_ZONES: ZoneItem[] = [
     description: "Wisata fenomena api biru kawah belerang Ijen dan padang savana Afrika van Java Baluran.",
     isActive: true,
   },
+];
+
+// ── Data Simulasi Studi Kasus LP (Bagian 3 spesifikasi; jangan ubah angka) ──
+export const INITIAL_CASE_PARTNERS: PartnerItem[] = [
+  // Bus (paket 3 hari per unit). syarat_minimum_order dipakai sebagai stok S.
+  { id: "case-b1", name: "Big Bus HD (PO Sinar Jaya)", category: "Transportasi", zona_wisata: "Zona Jakarta & Bandung (Studi Kasus LP)", kualifikasi_standar: "Bus 59 kursi", kapasitas_maksimal: 59, harga_modal_satuan: 12_600_000, syarat_minimum_order: 5, waktu_tempuh_ke_wisata_menit: 0, titik_koordinat: { lat: -6.2088, lng: 106.8456 }, status_aktif: true, contact: "0812-1000-0001", rating: 4.8 },
+  { id: "case-b2", name: "Big Bus SHD (PO Juragan 99)", category: "Transportasi", zona_wisata: "Zona Jakarta & Bandung (Studi Kasus LP)", kualifikasi_standar: "Bus 50 kursi", kapasitas_maksimal: 50, harga_modal_satuan: 11_400_000, syarat_minimum_order: 6, waktu_tempuh_ke_wisata_menit: 0, titik_koordinat: { lat: -6.2088, lng: 106.8456 }, status_aktif: true, contact: "0812-1000-0002", rating: 4.7 },
+  { id: "case-b3", name: "Big Bus Executive (PO White Horse)", category: "Transportasi", zona_wisata: "Zona Jakarta & Bandung (Studi Kasus LP)", kualifikasi_standar: "Bus 45 kursi", kapasitas_maksimal: 45, harga_modal_satuan: 10_500_000, syarat_minimum_order: 5, waktu_tempuh_ke_wisata_menit: 0, titik_koordinat: { lat: -6.2088, lng: 106.8456 }, status_aktif: true, contact: "0812-1000-0003", rating: 4.6 },
+  { id: "case-b4", name: "Medium Bus (PO Trac Astra)", category: "Transportasi", zona_wisata: "Zona Jakarta & Bandung (Studi Kasus LP)", kualifikasi_standar: "Bus 31 kursi", kapasitas_maksimal: 31, harga_modal_satuan: 7_500_000, syarat_minimum_order: 4, waktu_tempuh_ke_wisata_menit: 0, titik_koordinat: { lat: -6.2088, lng: 106.8456 }, status_aktif: true, contact: "0812-1000-0004", rating: 4.5 },
+  // Hotel Jakarta (per kamar per malam). kualifikasi_standar memuat tarif extra bed.
+  { id: "case-hj1", name: "Ibis Styles Jakarta Mangga Dua", category: "Hotel", zona_wisata: "Zona Jakarta & Bandung (Studi Kasus LP)", kualifikasi_standar: "Jakarta | Bintang 3 | Extra Bed Rp160.000", kapasitas_maksimal: 4, harga_modal_satuan: 540_000, syarat_minimum_order: 50, waktu_tempuh_ke_wisata_menit: 12, titik_koordinat: { lat: -6.1380, lng: 106.8230 }, status_aktif: true, contact: "0812-2000-0001", rating: 4.7 },
+  { id: "case-hj2", name: "Aston Marina Ancol", category: "Hotel", zona_wisata: "Zona Jakarta & Bandung (Studi Kasus LP)", kualifikasi_standar: "Jakarta | Bintang 4 | Extra Bed Rp185.000", kapasitas_maksimal: 4, harga_modal_satuan: 620_000, syarat_minimum_order: 45, waktu_tempuh_ke_wisata_menit: 10, titik_koordinat: { lat: -6.1220, lng: 106.8420 }, status_aktif: true, contact: "0812-2000-0002", rating: 4.8 },
+  { id: "case-hj3", name: "Favehotel LTC Glodok", category: "Hotel", zona_wisata: "Zona Jakarta & Bandung (Studi Kasus LP)", kualifikasi_standar: "Jakarta | Bintang 3 | Extra Bed Rp140.000", kapasitas_maksimal: 3, harga_modal_satuan: 460_000, syarat_minimum_order: 65, waktu_tempuh_ke_wisata_menit: 15, titik_koordinat: { lat: -6.1440, lng: 106.8130 }, status_aktif: true, contact: "0812-2000-0003", rating: 4.5 },
+  // Hotel Bandung (per kamar per malam).
+  { id: "case-hb1", name: "Grand Tjokro Premiere", category: "Hotel", zona_wisata: "Zona Jakarta & Bandung (Studi Kasus LP)", kualifikasi_standar: "Bandung | Bintang 4 | Extra Bed Rp170.000", kapasitas_maksimal: 4, harga_modal_satuan: 560_000, syarat_minimum_order: 50, waktu_tempuh_ke_wisata_menit: 12, titik_koordinat: { lat: -6.9147, lng: 107.6098 }, status_aktif: true, contact: "0812-2000-0004", rating: 4.7 },
+  { id: "case-hb2", name: "Vio Hotel Pasteur", category: "Hotel", zona_wisata: "Zona Jakarta & Bandung (Studi Kasus LP)", kualifikasi_standar: "Bandung | Bintang 3 | Extra Bed Rp150.000", kapasitas_maksimal: 4, harga_modal_satuan: 490_000, syarat_minimum_order: 48, waktu_tempuh_ke_wisata_menit: 5, titik_koordinat: { lat: -6.8930, lng: 107.5780 }, status_aktif: true, contact: "0812-2000-0005", rating: 4.6 },
+  { id: "case-hb3", name: "Lembang Asri Resort", category: "Hotel", zona_wisata: "Zona Jakarta & Bandung (Studi Kasus LP)", kualifikasi_standar: "Bandung | Bintang 3 | Extra Bed Rp155.000", kapasitas_maksimal: 4, harga_modal_satuan: 520_000, syarat_minimum_order: 45, waktu_tempuh_ke_wisata_menit: 18, titik_koordinat: { lat: -6.8120, lng: 107.6180 }, status_aktif: true, contact: "0812-2000-0006", rating: 4.6 },
+  // Restoran (per orang per kunjungan). kualifikasi_standar memuat zona dan frekuensi makan.
+  { id: "case-rc1", name: "RM Pringsewu", category: "Restoran", zona_wisata: "Zona Jakarta & Bandung (Studi Kasus LP)", kualifikasi_standar: "cirebon | 2x makan", kapasitas_maksimal: 250, harga_modal_satuan: 42_000, syarat_minimum_order: 1, waktu_tempuh_ke_wisata_menit: 10, titik_koordinat: { lat: -6.7063, lng: 108.5570 }, status_aktif: true, contact: "0812-3000-0001", rating: 4.7 },
+  { id: "case-rc2", name: "Empal Gentong H. Apud", category: "Restoran", zona_wisata: "Zona Jakarta & Bandung (Studi Kasus LP)", kualifikasi_standar: "cirebon | 2x makan", kapasitas_maksimal: 200, harga_modal_satuan: 45_000, syarat_minimum_order: 1, waktu_tempuh_ke_wisata_menit: 10, titik_koordinat: { lat: -6.7063, lng: 108.5570 }, status_aktif: true, contact: "0812-3000-0002", rating: 4.6 },
+  { id: "case-rc3", name: "Klapa Manis", category: "Restoran", zona_wisata: "Zona Jakarta & Bandung (Studi Kasus LP)", kualifikasi_standar: "cirebon | 2x makan", kapasitas_maksimal: 220, harga_modal_satuan: 48_000, syarat_minimum_order: 1, waktu_tempuh_ke_wisata_menit: 10, titik_koordinat: { lat: -6.7063, lng: 108.5570 }, status_aktif: true, contact: "0812-3000-0003", rating: 4.6 },
+  { id: "case-rj1", name: "RM Simpang Raya", category: "Restoran", zona_wisata: "Zona Jakarta & Bandung (Studi Kasus LP)", kualifikasi_standar: "jakarta_utara | 2x makan", kapasitas_maksimal: 200, harga_modal_satuan: 45_000, syarat_minimum_order: 1, waktu_tempuh_ke_wisata_menit: 15, titik_koordinat: { lat: -6.1420, lng: 106.8320 }, status_aktif: true, contact: "0812-3000-0004", rating: 4.6 },
+  { id: "case-rj2", name: "Talaga Sampireun", category: "Restoran", zona_wisata: "Zona Jakarta & Bandung (Studi Kasus LP)", kualifikasi_standar: "jakarta_utara | 2x makan", kapasitas_maksimal: 250, harga_modal_satuan: 60_000, syarat_minimum_order: 1, waktu_tempuh_ke_wisata_menit: 18, titik_koordinat: { lat: -6.1420, lng: 106.8320 }, status_aktif: true, contact: "0812-3000-0005", rating: 4.8 },
+  { id: "case-rj3", name: "Bandar Djakarta", category: "Restoran", zona_wisata: "Zona Jakarta & Bandung (Studi Kasus LP)", kualifikasi_standar: "jakarta_utara | 2x makan", kapasitas_maksimal: 300, harga_modal_satuan: 65_000, syarat_minimum_order: 1, waktu_tempuh_ke_wisata_menit: 16, titik_koordinat: { lat: -6.1220, lng: 106.8420 }, status_aktif: true, contact: "0812-3000-0006", rating: 4.8 },
+  { id: "case-rbk1", name: "RM Raja Sunda", category: "Restoran", zona_wisata: "Zona Jakarta & Bandung (Studi Kasus LP)", kualifikasi_standar: "bandung_kota | 1x makan", kapasitas_maksimal: 220, harga_modal_satuan: 46_000, syarat_minimum_order: 1, waktu_tempuh_ke_wisata_menit: 15, titik_koordinat: { lat: -6.9175, lng: 107.6191 }, status_aktif: true, contact: "0812-3000-0007", rating: 4.6 },
+  { id: "case-rbk2", name: "RM Ampera", category: "Restoran", zona_wisata: "Zona Jakarta & Bandung (Studi Kasus LP)", kualifikasi_standar: "bandung_kota | 1x makan", kapasitas_maksimal: 250, harga_modal_satuan: 44_000, syarat_minimum_order: 1, waktu_tempuh_ke_wisata_menit: 10, titik_koordinat: { lat: -6.9175, lng: 107.6191 }, status_aktif: true, contact: "0812-3000-0008", rating: 4.6 },
+  { id: "case-rbk3", name: "Sindang Reret Surapati", category: "Restoran", zona_wisata: "Zona Jakarta & Bandung (Studi Kasus LP)", kualifikasi_standar: "bandung_kota | 1x makan", kapasitas_maksimal: 200, harga_modal_satuan: 52_000, syarat_minimum_order: 1, waktu_tempuh_ke_wisata_menit: 12, titik_koordinat: { lat: -6.9175, lng: 107.6191 }, status_aktif: true, contact: "0812-3000-0009", rating: 4.7 },
+  { id: "case-rbl1", name: "Saung Pengkolan", category: "Restoran", zona_wisata: "Zona Jakarta & Bandung (Studi Kasus LP)", kualifikasi_standar: "lembang | 1x makan", kapasitas_maksimal: 200, harga_modal_satuan: 43_000, syarat_minimum_order: 1, waktu_tempuh_ke_wisata_menit: 20, titik_koordinat: { lat: -6.8120, lng: 107.6180 }, status_aktif: true, contact: "0812-3000-0010", rating: 4.6 },
+  { id: "case-rbl2", name: "Sindang Reret Lembang", category: "Restoran", zona_wisata: "Zona Jakarta & Bandung (Studi Kasus LP)", kualifikasi_standar: "lembang | 1x makan", kapasitas_maksimal: 250, harga_modal_satuan: 50_000, syarat_minimum_order: 1, waktu_tempuh_ke_wisata_menit: 18, titik_koordinat: { lat: -6.8120, lng: 107.6180 }, status_aktif: true, contact: "0812-3000-0011", rating: 4.7 },
+  { id: "case-rbl3", name: "Grafika Cikole", category: "Restoran", zona_wisata: "Zona Jakarta & Bandung (Studi Kasus LP)", kualifikasi_standar: "lembang | 1x makan", kapasitas_maksimal: 250, harga_modal_satuan: 52_000, syarat_minimum_order: 1, waktu_tempuh_ke_wisata_menit: 12, titik_koordinat: { lat: -6.8120, lng: 107.6180 }, status_aktif: true, contact: "0812-3000-0012", rating: 4.6 },
+  // Objek wisata (per orang). kualifikasi_standar memuat kota dan penanda wajib/tambahan.
+  { id: "case-wj0", name: "Dunia Fantasi Ancol", category: "Wisata (Anchor Zone)", zona_wisata: "Zona Jakarta & Bandung (Studi Kasus LP)", kualifikasi_standar: "jakarta | wajib | 0 km", kapasitas_maksimal: 9999, harga_modal_satuan: 215_000, syarat_minimum_order: 1, waktu_tempuh_ke_wisata_menit: 0, titik_koordinat: { lat: -6.1250, lng: 106.8410 }, status_aktif: true, contact: "0812-5000-0001", rating: 4.8 },
+  { id: "case-wj1", name: "Sea World Ancol", category: "Wisata (Anchor Zone)", zona_wisata: "Zona Jakarta & Bandung (Studi Kasus LP)", kualifikasi_standar: "jakarta | tambahan | 0.8 km", kapasitas_maksimal: 9999, harga_modal_satuan: 95_000, syarat_minimum_order: 1, waktu_tempuh_ke_wisata_menit: 5, titik_koordinat: { lat: -6.1250, lng: 106.8410 }, status_aktif: true, contact: "0812-5000-0002", rating: 4.7 },
+  { id: "case-wj2", name: "Ocean Dream Samudra", category: "Wisata (Anchor Zone)", zona_wisata: "Zona Jakarta & Bandung (Studi Kasus LP)", kualifikasi_standar: "jakarta | tambahan | 1.2 km", kapasitas_maksimal: 9999, harga_modal_satuan: 85_000, syarat_minimum_order: 1, waktu_tempuh_ke_wisata_menit: 5, titik_koordinat: { lat: -6.1250, lng: 106.8410 }, status_aktif: true, contact: "0812-5000-0003", rating: 4.6 },
+  { id: "case-wj3", name: "Museum Fatahillah (Kota Tua)", category: "Wisata (Anchor Zone)", zona_wisata: "Zona Jakarta & Bandung (Studi Kasus LP)", kualifikasi_standar: "jakarta | tambahan | 4.5 km", kapasitas_maksimal: 9999, harga_modal_satuan: 15_000, syarat_minimum_order: 1, waktu_tempuh_ke_wisata_menit: 20, titik_koordinat: { lat: -6.1370, lng: 106.8120 }, status_aktif: true, contact: "0812-5000-0004", rating: 4.6 },
+  { id: "case-wj4", name: "Monas", category: "Wisata (Anchor Zone)", zona_wisata: "Zona Jakarta & Bandung (Studi Kasus LP)", kualifikasi_standar: "jakarta | tambahan | 7.8 km", kapasitas_maksimal: 9999, harga_modal_satuan: 15_000, syarat_minimum_order: 1, waktu_tempuh_ke_wisata_menit: 25, titik_koordinat: { lat: -6.1754, lng: 106.8272 }, status_aktif: true, contact: "0812-5000-0005", rating: 4.7 },
+  { id: "case-wb0", name: "Floating Market Lembang", category: "Wisata (Anchor Zone)", zona_wisata: "Zona Jakarta & Bandung (Studi Kasus LP)", kualifikasi_standar: "bandung | wajib | 0 km", kapasitas_maksimal: 9999, harga_modal_satuan: 35_000, syarat_minimum_order: 1, waktu_tempuh_ke_wisata_menit: 0, titik_koordinat: { lat: -6.8120, lng: 107.6180 }, status_aktif: true, contact: "0812-5000-0006", rating: 4.7 },
+  { id: "case-wb1", name: "The Great Asia Africa", category: "Wisata (Anchor Zone)", zona_wisata: "Zona Jakarta & Bandung (Studi Kasus LP)", kualifikasi_standar: "bandung | tambahan | 1.5 km", kapasitas_maksimal: 9999, harga_modal_satuan: 45_000, syarat_minimum_order: 1, waktu_tempuh_ke_wisata_menit: 8, titik_koordinat: { lat: -6.8120, lng: 107.6180 }, status_aktif: true, contact: "0812-5000-0007", rating: 4.6 },
+  { id: "case-wb2", name: "Farmhouse Susu Lembang", category: "Wisata (Anchor Zone)", zona_wisata: "Zona Jakarta & Bandung (Studi Kasus LP)", kualifikasi_standar: "bandung | tambahan | 1.8 km", kapasitas_maksimal: 9999, harga_modal_satuan: 35_000, syarat_minimum_order: 1, waktu_tempuh_ke_wisata_menit: 8, titik_koordinat: { lat: -6.8120, lng: 107.6180 }, status_aktif: true, contact: "0812-5000-0008", rating: 4.5 },
+  { id: "case-wb3", name: "Orchid Forest Cikole", category: "Wisata (Anchor Zone)", zona_wisata: "Zona Jakarta & Bandung (Studi Kasus LP)", kualifikasi_standar: "bandung | tambahan | 7.2 km", kapasitas_maksimal: 9999, harga_modal_satuan: 40_000, syarat_minimum_order: 1, waktu_tempuh_ke_wisata_menit: 20, titik_koordinat: { lat: -6.8120, lng: 107.6180 }, status_aktif: true, contact: "0812-5000-0009", rating: 4.6 },
+  { id: "case-wb4", name: "Lembang Park & Zoo", category: "Wisata (Anchor Zone)", zona_wisata: "Zona Jakarta & Bandung (Studi Kasus LP)", kualifikasi_standar: "bandung | tambahan | 6.5 km", kapasitas_maksimal: 9999, harga_modal_satuan: 55_000, syarat_minimum_order: 1, waktu_tempuh_ke_wisata_menit: 18, titik_koordinat: { lat: -6.8120, lng: 107.6180 }, status_aktif: true, contact: "0812-5000-0010", rating: 4.7 },
+  // Pusat oleh-oleh.
+  { id: "case-o1", name: "Tahu Susu Lembang", category: "Pusat Oleh-oleh", zona_wisata: "Zona Jakarta & Bandung (Studi Kasus LP)", kualifikasi_standar: "Oleh-oleh khas", kapasitas_maksimal: 999, harga_modal_satuan: 0, syarat_minimum_order: 1, waktu_tempuh_ke_wisata_menit: 5, titik_koordinat: { lat: -6.8120, lng: 107.6180 }, status_aktif: true, contact: "0812-4000-0001", rating: 4.7 },
+  { id: "case-o2", name: "Kartika Sari", category: "Pusat Oleh-oleh", zona_wisata: "Zona Jakarta & Bandung (Studi Kasus LP)", kualifikasi_standar: "Oleh-oleh khas", kapasitas_maksimal: 999, harga_modal_satuan: 0, syarat_minimum_order: 1, waktu_tempuh_ke_wisata_menit: 5, titik_koordinat: { lat: -6.9175, lng: 107.6191 }, status_aktif: true, contact: "0812-4000-0002", rating: 4.8 },
+  { id: "case-o3", name: "Ciwalk", category: "Pusat Oleh-oleh", zona_wisata: "Zona Jakarta & Bandung (Studi Kasus LP)", kualifikasi_standar: "Oleh-oleh khas", kapasitas_maksimal: 999, harga_modal_satuan: 0, syarat_minimum_order: 1, waktu_tempuh_ke_wisata_menit: 5, titik_koordinat: { lat: -6.8930, lng: 107.5780 }, status_aktif: true, contact: "0812-4000-0003", rating: 4.7 },
 ];
 
 export const INITIAL_PACKAGES: TourPackageItem[] = [
@@ -868,4 +949,5 @@ export const INITIAL_PARTNERS: PartnerItem[] = [
     contact: "0819-3344-5566",
     rating: 4.9,
   },
+  ...INITIAL_CASE_PARTNERS,
 ];

@@ -41,6 +41,16 @@ import {
   resolveHotelStar,
   resolveZoneForLead,
 } from "@/lib/lp/recommendation";
+import {
+  buildCaseAssignedCrew,
+  buildCasePriceSummary,
+  buildCaseVendorSnapshot,
+  computeCaseLeadSolution,
+  isNusatripCaseLead,
+  NUSATRIP_CASE_DATA,
+  NUSATRIP_CASE_PRICING,
+} from "@/lib/lp/nusatrip-case-bridge";
+import { CaseLpResultPanel } from "./case-lp-result";
 import type { AdminTab } from "./admin-sidebar";
 
 function formatRupiah(num: number): string {
@@ -191,11 +201,42 @@ export function ModuleLpOptimizer({ onSelectTab, onOpenLpMath, initialLeadId }: 
     [partners, targetHotelStar, selectedZone, paxCount, durationDays, targetRevenue]
   );
 
+  // Solver studi kasus LP NusaTrip (Jakarta & Bandung) — dipakai hanya untuk
+  // pesanan yang destinasinya Jakarta & Bandung atau sudah pernah dikunci mode ini.
+  const isCaseLead = isNusatripCaseLead(activeSelectedLead);
+  const caseSolution = useMemo(
+    () =>
+      isCaseLead
+        ? computeCaseLeadSolution(activeSelectedLead, partners)
+        : null,
+    [isCaseLead, activeSelectedLead, partners]
+  );
+  const caseFeasible =
+    caseSolution && caseSolution.result.status === "LAYAK"
+      ? caseSolution.result
+      : null;
+
   const showResult = hasSolved || isLpLocked;
-  const effectiveTotalCost = lockedTotalCost ?? lpSolution.totalLpCost;
-  const effectiveNetProfit = lockedNetProfit ?? lpSolution.netProfit;
+  const effectiveTotalCost = isCaseLead
+    ? lockedTotalCost ?? caseFeasible?.total_modal ?? 0
+    : lockedTotalCost ?? lpSolution.totalLpCost;
+  const caseProfit = caseFeasible
+    ? caseFeasible.harga_penawaran - caseFeasible.total_modal
+    : 0;
+  // Untuk pesanan studi kasus yang terkunci, hitung ulang laba dari Z tersimpan
+  // agar harga penawaran pada label (Z x 1,25) konsisten dengan Z tersebut.
+  const caseStoredZ =
+    isCaseLead && lockedTotalCost !== null ? lockedTotalCost : null;
+  const caseStoredProfit =
+    caseStoredZ !== null ? buildCasePriceSummary(caseStoredZ).penawaran - caseStoredZ : null;
+  const effectiveNetProfit = isCaseLead
+    ? caseStoredProfit ?? (isLpLocked ? 0 : caseProfit)
+    : lockedNetProfit ?? lpSolution.netProfit;
+  const effectiveMarginDenominator = isCaseLead
+    ? caseFeasible?.harga_penawaran || targetRevenue || 1
+    : targetRevenue || 1;
   const effectiveMarginPct = (
-    (effectiveNetProfit / (targetRevenue || 1)) *
+    (effectiveNetProfit / effectiveMarginDenominator) *
     100
   ).toFixed(1);
   const effectiveTotalSavings = Math.max(0, lpSolution.baselineCost - effectiveTotalCost);
@@ -228,6 +269,54 @@ export function ModuleLpOptimizer({ onSelectTab, onOpenLpMath, initialLeadId }: 
     }
     if (!activeSelectedLead) {
       alert("Silakan pilih pesanan pelanggan terlebih dahulu untuk menerapkan hasil LP.");
+      return;
+    }
+
+    // Jalur studi kasus LP (Jakarta & Bandung)
+    if (isCaseLead) {
+      if (!caseFeasible) {
+        alert(
+          `LP studi kasus berstatus TIDAK_LAYAK${
+            caseSolution?.result.status === "TIDAK_LAYAK"
+              ? `: ${caseSolution.result.alasan}`
+              : ""
+          }. Perbaiki parameter pesanan atau ketersediaan vendor terlebih dahulu.`
+        );
+        return;
+      }
+      const assignedCrew = buildCaseAssignedCrew(caseFeasible);
+      const allocatedVendors = buildCaseVendorSnapshot(caseFeasible);
+      const marginalP1 = caseSolution?.marginal[0]?.tambahan ?? undefined;
+      const newNegotiationMessage = {
+        id: `msg_lp_${Date.now()}`,
+        sender: "sistem_dss" as const,
+        message: `Evaluasi Optimasi DSS Selesai: paket studi tour Jakarta–Bandung 3D2N telah dikunci secara internal (${caseFeasible.pilihan.bus.nBus} bus, hotel Jakarta & Bandung, 6 kali makan, 6 objek wisata). Harga penawaran ${formatRupiah(
+          caseFeasible.harga_penawaran
+        )}. Identitas resmi mitra akan dibuka otomatis pada H-7 keberangkatan.`,
+        proposedBid: caseFeasible.harga_penawaran,
+        timestamp: `${new Date().getHours()}:${String(new Date().getMinutes()).padStart(2, "0")} WIB`,
+      };
+      await updateLeadDetails(activeSelectedLead.id, {
+        bottomLineCost: caseFeasible.total_modal,
+        totalModalLP: caseFeasible.total_modal,
+        hargaPenawaran: caseFeasible.harga_penawaran,
+        hargaBatasBawah: caseFeasible.harga_batas_bawah,
+        ...(marginalP1 !== undefined ? { biayaMarjinal: marginalP1 } : {}),
+        targetMargin: caseFeasible.harga_penawaran - caseFeasible.total_modal,
+        status: activeSelectedLead.status === "baru" ? "negosiasi" : activeSelectedLead.status,
+        allocatedVendors,
+        assignedCrew,
+        negotiationMessages: [
+          ...(activeSelectedLead.negotiationMessages || []),
+          newNegotiationMessage,
+        ],
+      });
+      setAppliedLeadSuccess({
+        leadId: activeSelectedLead.id,
+        clientName: activeSelectedLead.name,
+        profit: caseFeasible.harga_penawaran - caseFeasible.total_modal,
+        modalZ: caseFeasible.total_modal,
+      });
       return;
     }
 
@@ -718,7 +807,47 @@ export function ModuleLpOptimizer({ onSelectTab, onOpenLpMath, initialLeadId }: 
               </div>
             </div>
 
-            {/* Penghematan vs Baseline */}
+            {/* Penghematan vs Baseline (atau Harga Penawaran untuk studi kasus) */}
+            {isCaseLead ? (
+              <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50/40 shadow-xs flex flex-col justify-between">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold text-emerald-800 uppercase tracking-wider">
+                    Harga Penawaran (Z × 1,25)
+                  </span>
+                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.2 rounded">
+                    {isLpLocked
+                      ? "Terkunci"
+                      : caseFeasible
+                      ? `Z × ${NUSATRIP_CASE_PRICING.markupPenawaranPct / 100}`
+                      : "—"}
+                  </span>
+                </div>
+                <div className="mt-2">
+                  <div className="text-xl font-extrabold text-emerald-600">
+                    {showResult && caseFeasible
+                      ? formatRupiah(
+                          caseStoredZ !== null
+                            ? buildCasePriceSummary(caseStoredZ).penawaran
+                            : caseFeasible.harga_penawaran
+                        )
+                      : "Rp 0"}
+                  </div>
+                  <span className="text-[10px] text-emerald-700/80 block mt-0.5">
+                    {caseFeasible
+                      ? `Batas bawah ${
+                          caseStoredZ !== null
+                            ? formatRupiah(buildCasePriceSummary(caseStoredZ).batasBawah)
+                            : formatRupiah(caseFeasible.harga_batas_bawah)
+                        } · untung ${formatRupiah(
+                          caseStoredZ !== null
+                            ? buildCasePriceSummary(caseStoredZ).penawaran - caseStoredZ
+                            : caseFeasible.harga_penawaran - caseFeasible.total_modal
+                        )}`
+                      : "Menunggu kalkulasi LP"}
+                  </span>
+                </div>
+              </div>
+            ) : (
             <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50/40 shadow-xs flex flex-col justify-between">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold text-emerald-800 uppercase tracking-wider">
@@ -737,6 +866,7 @@ export function ModuleLpOptimizer({ onSelectTab, onOpenLpMath, initialLeadId }: 
                 </span>
               </div>
             </div>
+            )}
 
             {/* Net Profit Margin Perusahaan */}
             <div
@@ -895,6 +1025,73 @@ export function ModuleLpOptimizer({ onSelectTab, onOpenLpMath, initialLeadId }: 
                   </div>
                 )}
               </div>
+            ) : isCaseLead && caseSolution ? (
+            <div className="space-y-3">
+              {activeSelectedLead && caseSolution.result.status === "LAYAK" && (
+                <div className="p-3 rounded-xl border border-amber-200 bg-amber-50/50 space-y-2 text-[11px]">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="font-bold text-amber-900 inline-flex items-center gap-1.5">
+                      <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
+                      Aturan Vendor Batal (Admin) — tandai tidak tersedia lalu jalankan ulang solver
+                    </span>
+                    <span className="text-[10px] text-amber-800">
+                      {caseSolution.unavailable.length > 0
+                        ? `Tidak tersedia: ${caseSolution.unavailable.join(", ")}`
+                        : "Semua vendor tersedia"}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      caseSolution.result.pilihan.bus.kode,
+                      caseSolution.result.pilihan.hotel.jakarta.kode,
+                      caseSolution.result.pilihan.hotel.bandung.kode,
+                      ...caseSolution.result.pilihan.resto.map((r) => r.kode),
+                      ...caseSolution.result.pilihan.wisata.map((w) => w.kode),
+                      caseSolution.result.pilihan.olehOleh.kode,
+                    ].map((kode) => {
+                      const active = caseSolution.unavailable.includes(kode);
+                      return (
+                        <button
+                          key={kode}
+                          type="button"
+                          onClick={async () => {
+                            const next = active
+                              ? caseSolution.unavailable.filter((k) => k !== kode)
+                              : [...caseSolution.unavailable, kode];
+                            await updateLeadDetails(activeSelectedLead.id, {
+                              vendorTidakTersedia: next,
+                            });
+                          }}
+                          className={`px-2 py-0.5 rounded-md border text-[10px] font-bold uppercase transition-colors ${
+                            active
+                              ? "bg-rose-100 border-rose-300 text-rose-800 line-through"
+                              : "bg-[var(--surface-card)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-amber-400"
+                          }`}
+                          title={
+                            active
+                              ? "Klik untuk tersedia kembali"
+                              : "Klik untuk menandai vendor batal"
+                          }
+                        >
+                          {kode}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="text-[10px] text-amber-800 leading-relaxed">
+                    Vendor yang ditandai batal akan membuat solver berjalan ulang tanpa vendor
+                    tersebut pada saat perhitungan; jika hasil LP sudah terkunci, hasil tersimpan
+                    tidak berubah otomatis — jalankan ulang setelah membuka kunci atau dari pesanan
+                    baru.
+                  </p>
+                </div>
+              )}
+              <CaseLpResultPanel
+                lead={activeSelectedLead!}
+                solution={caseSolution}
+                showStored={isLpLocked}
+              />
+            </div>
             ) : isLpLocked && lockedVendors ? (
             <div className="space-y-3 text-xs">
               <div className="p-3 rounded-xl border border-emerald-200 bg-emerald-50/60 flex items-start gap-2.5">
